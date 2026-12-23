@@ -1,0 +1,1704 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>基础心理学 · 2周通关刷题小游戏</title>
+  <!-- 引入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 引入 Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '"PingFang SC"', '"Hiragino Sans GB"', '"Microsoft YaHei"', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#EEF2FF',
+              100: '#E0E7FF',
+              500: '#6366F1',
+              600: '#4F46E5',
+              700: '#4338CA',
+            },
+            mint: {
+              50: '#ECFDF5',
+              100: '#D1FAE5',
+              500: '#10B981',
+              600: '#059669',
+            },
+            coral: {
+              50: '#FFF1F2',
+              100: '#FFE4E6',
+              500: '#F43F5E',
+              600: '#E11D48',
+            },
+            amberwarm: {
+              50: '#FFFBEB',
+              100: '#FEF3C7',
+              500: '#F59E0B',
+              600: '#D97706',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* 基础平滑滚动与背景 */
+    html, body {
+      background-color: #F8FAFC;
+      color: #1E293B;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+
+    /* 动画定义 */
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-up {
+      animation: fadeSlideUp 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.88) translateY(8px); }
+      70% { transform: scale(1.03) translateY(-2px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-pop {
+      animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    @keyframes floatSoft {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+    .animate-float {
+      animation: floatSoft 3s ease-in-out infinite;
+    }
+
+    /* 粒子彩带画布 */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    /* 隐藏滚动条但保留滚动 */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col pb-20 sm:pb-8">
+  <!-- 彩带粒子画布 -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- 顶部导航栏 -->
+  <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200/80 shadow-xs">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <!-- Logo 与标题 -->
+      <div class="flex items-center gap-2.5 cursor-pointer" onclick="switchTab('lobby')">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-500 to-purple-500 flex items-center justify-center text-white text-lg shadow-sm">
+          🧠
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold text-slate-800 leading-tight tracking-tight">基础心理学</h1>
+          <p class="text-[11px] text-slate-500 font-medium hidden xs:block">2周通关刷题小游戏</p>
+        </div>
+      </div>
+
+      <!-- 桌面端 & 平板端导航菜单 -->
+      <nav class="hidden sm:flex items-center gap-1.5 bg-slate-100/90 p-1 rounded-2xl">
+        <button id="nav-desktop-lobby" onclick="switchTab('lobby')" class="nav-btn px-4 py-1.5 rounded-xl text-sm font-semibold transition-all">
+          🎯 刷题大厅
+        </button>
+        <button id="nav-desktop-wrong" onclick="switchTab('wrong')" class="nav-btn px-4 py-1.5 rounded-xl text-sm font-semibold transition-all flex items-center gap-1.5">
+          📕 错题本
+          <span id="badge-wrong-desktop" class="hidden px-1.5 py-0.5 text-[11px] rounded-full bg-coral-500 text-white font-bold leading-none">0</span>
+        </button>
+        <button id="nav-desktop-stats" onclick="switchTab('stats')" class="nav-btn px-4 py-1.5 rounded-xl text-sm font-semibold transition-all">
+          📊 学情分析
+        </button>
+      </nav>
+
+      <!-- 右侧状态：设备自动识别徽章 + 音效开关 -->
+      <div class="flex items-center gap-2">
+        <span id="device-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200/70">
+          💻 电脑端
+        </span>
+        <button id="sound-toggle-btn" onclick="toggleSound()" title="开关提示音效" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-600 flex items-center justify-center transition-colors text-base">
+          🔊
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 浮动夸夸 Toast 容器 -->
+  <div id="toast-container" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md pointer-events-none flex flex-col items-center gap-2"></div>
+
+  <!-- 主内容区域 -->
+  <main id="app-main" class="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-6">
+    <!-- ==================== 视图 1：刷题大厅 ==================== -->
+    <section id="view-lobby" class="space-y-6 animate-fade-up">
+      <!-- 顶部欢迎与2周冲刺横幅 -->
+      <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/80 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="space-y-1.5">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="lobby-rank-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-brand-50 text-brand-600 border border-brand-100">
+              🌱 心理学萌新
+            </span>
+            <span id="lobby-countdown" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amberwarm-50 text-amberwarm-600 border border-amberwarm-100">
+              ⏳ 2周冲刺 · 第 1 / 14 天
+            </span>
+          </div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-800 tracking-tight">
+            Hi 慧慧，今天也要轻松拿下几个知识点呀 ✨
+          </h2>
+          <p class="text-sm text-slate-500">
+            先选下方题库板块，再按章节逐个击破或全书混合模拟；错题会自动帮你收好，放心大胆刷！
+          </p>
+        </div>
+        <div class="flex items-center gap-3 shrink-0">
+          <div class="bg-slate-50 rounded-2xl px-4 py-2.5 border border-slate-100 text-center min-w-[84px]">
+            <div id="lobby-stat-done" class="text-lg sm:text-xl font-extrabold text-brand-600">0/108</div>
+            <div class="text-[11px] text-slate-500 font-medium">已覆盖题目</div>
+          </div>
+          <div class="bg-slate-50 rounded-2xl px-4 py-2.5 border border-slate-100 text-center min-w-[84px]">
+            <div id="lobby-stat-acc" class="text-lg sm:text-xl font-extrabold text-mint-600">0%</div>
+            <div class="text-[11px] text-slate-500 font-medium">总正确率</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 两大独立题库板块切换器 -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+        <button id="bank-btn-original" onclick="selectBank('original')" class="text-left p-4 sm:p-5 rounded-3xl border-2 transition-all duration-200 flex items-start gap-4 bg-white">
+          <div class="w-12 h-12 rounded-2xl bg-brand-50 text-2xl flex items-center justify-center shrink-0">📘</div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="font-bold text-slate-800 text-base sm:text-lg">原题实战区</h3>
+              <span id="bank-progress-original" class="text-xs font-bold px-2 py-0.5 rounded-full bg-brand-50 text-brand-600">0/54</span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-500 mt-1">收录期末真题试卷（A/B卷）、单选题库与判断辨析原题，直击考试原貌。</p>
+          </div>
+        </button>
+
+        <button id="bank-btn-converted" onclick="selectBank('converted')" class="text-left p-4 sm:p-5 rounded-3xl border-2 transition-all duration-200 flex items-start gap-4 bg-white">
+          <div class="w-12 h-12 rounded-2xl bg-purple-50 text-2xl flex items-center justify-center shrink-0">✨</div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="font-bold text-slate-800 text-base sm:text-lg">知识点转化区</h3>
+              <span id="bank-progress-converted" class="text-xs font-bold px-2 py-0.5 rounded-full bg-purple-50 text-purple-600">0/54</span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-500 mt-1">由重点笔记、80道简答题、20道材料分析与课件转化改编，帮你深度理解。</p>
+          </div>
+        </button>
+      </div>
+
+      <!-- 全书混合模式快捷区 -->
+      <div class="bg-gradient-to-r from-brand-500 to-indigo-500 rounded-3xl p-5 sm:p-6 text-white shadow-md shadow-brand-500/15 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="space-y-1">
+          <div class="inline-flex items-center gap-1.5 text-xs font-semibold bg-white/20 px-2.5 py-0.5 rounded-full">
+            🔀 全书混合模拟模式 · <span id="mix-current-bank-label">原题实战区</span>
+          </div>
+          <h3 class="text-lg sm:text-xl font-bold">跨 9 大章节随机抽题，检验真实掌握度！</h3>
+          <p class="text-xs sm:text-sm text-indigo-100">打乱章节顺序，摆脱“位置提示效应”，模拟考场真实提取体验。</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+          <button onclick="startMixedQuiz(10)" class="px-4 py-2.5 rounded-2xl bg-white text-brand-600 font-bold text-sm hover:bg-indigo-50 active:scale-95 transition-all shadow-xs">
+            ⚡ 10题速刷
+          </button>
+          <button onclick="startMixedQuiz(20)" class="px-4 py-2.5 rounded-2xl bg-white/20 hover:bg-white/30 text-white font-bold text-sm backdrop-blur-xs active:scale-95 transition-all border border-white/25">
+            📝 20题模拟
+          </button>
+          <button onclick="startMixedQuiz(0)" class="px-4 py-2.5 rounded-2xl bg-amberwarm-500 hover:bg-amberwarm-600 text-white font-bold text-sm active:scale-95 transition-all shadow-xs">
+            🚀 全部混合
+          </button>
+        </div>
+      </div>
+
+      <!-- 按章节分类模式 -->
+      <div class="space-y-3.5">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base sm:text-lg font-bold text-slate-800 flex items-center gap-2">
+            📚 按章节分类刷题
+            <span id="chapter-list-bank-tag" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-brand-50 text-brand-600">原题实战区</span>
+          </h3>
+          <span class="text-xs text-slate-400 hidden sm:inline">点击任意章节即可开始</span>
+        </div>
+
+        <!-- 9大章节自适应网格：手机1列 / 平板2列 / 电脑3列 -->
+        <div id="chapter-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <!-- JS 动态渲染 -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 视图 2：沉浸式答题界面 ==================== -->
+    <section id="view-quiz" class="hidden max-w-3xl mx-auto space-y-5 animate-fade-up">
+      <!-- 答题顶栏 -->
+      <div class="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/80 shadow-sm space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <button onclick="exitQuiz()" class="inline-flex items-center gap-1 text-sm font-semibold text-slate-500 hover:text-slate-800 px-2.5 py-1.5 rounded-xl hover:bg-slate-100 transition-colors">
+            ← 返回
+          </button>
+          <div class="flex items-center gap-2 flex-wrap justify-center">
+            <span id="quiz-mode-badge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-brand-50 text-brand-600">第一章 绪论</span>
+            <span id="quiz-combo-badge" class="hidden px-2.5 py-1 rounded-full text-xs font-extrabold bg-amberwarm-100 text-amberwarm-600 animate-pop">
+              🔥 0 连击
+            </span>
+          </div>
+          <div class="text-sm font-bold text-slate-600 tabular-nums">
+            <span id="quiz-index-now" class="text-brand-600">1</span> / <span id="quiz-index-total">10</span>
+          </div>
+        </div>
+        <!-- 进度条 -->
+        <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+          <div id="quiz-progress-bar" class="h-full bg-gradient-to-r from-brand-500 to-purple-500 rounded-full transition-all duration-300" style="width: 10%;"></div>
+        </div>
+      </div>
+
+      <!-- 题目卡片 -->
+      <div id="quiz-card" class="bg-white rounded-3xl p-5 sm:p-7 border border-slate-200/80 shadow-sm space-y-6">
+        <!-- 标签行 -->
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="q-type-tag" class="px-2.5 py-1 rounded-xl text-xs font-bold bg-indigo-50 text-indigo-600">单选题</span>
+          <span id="q-bank-tag" class="px-2.5 py-1 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600">📘 原题实战</span>
+          <span id="q-chapter-tag" class="px-2.5 py-1 rounded-xl text-xs font-medium bg-slate-50 text-slate-500 border border-slate-200/60">第一章 绪论</span>
+        </div>
+
+        <!-- 题干 -->
+        <h2 id="q-stem" class="text-lg sm:text-xl font-bold text-slate-800 leading-relaxed">
+          题目加载中...
+        </h2>
+
+        <!-- 选项列表 -->
+        <div id="q-options" class="space-y-3">
+          <!-- JS 动态渲染 -->
+        </div>
+
+        <!-- 电脑端快捷键提示 -->
+        <div id="desktop-shortcut-hint" class="hidden lg:flex items-center justify-between text-xs text-slate-400 pt-1">
+          <span>💡 快捷键：按 <kbd class="px-1.5 py-0.5 bg-slate-100 rounded border border-slate-200 font-mono">A/B/C/D</kbd> 或 <kbd class="px-1.5 py-0.5 bg-slate-100 rounded border border-slate-200 font-mono">1/2/3/4</kbd> 选择，按 <kbd class="px-1.5 py-0.5 bg-slate-100 rounded border border-slate-200 font-mono">Enter</kbd> 进入下一题</span>
+        </div>
+
+        <!-- 即时解析卡片（作答后显示） -->
+        <div id="q-feedback" class="hidden rounded-2xl p-4 sm:p-5 border space-y-2.5 animate-fade-up">
+          <div class="flex items-center justify-between gap-2">
+            <div id="q-feedback-title" class="font-extrabold text-base flex items-center gap-2"></div>
+            <span id="q-feedback-tag" class="text-xs font-semibold px-2.5 py-0.5 rounded-full"></span>
+          </div>
+          <p id="q-feedback-praise" class="text-sm font-medium"></p>
+          <div class="pt-2 border-t border-black/5">
+            <div class="text-xs font-bold uppercase tracking-wider opacity-70 mb-1">📖 知识点解析</div>
+            <p id="q-feedback-exp" class="text-sm leading-relaxed text-slate-700"></p>
+          </div>
+        </div>
+
+        <!-- 底部操作按钮 -->
+        <div id="quiz-next-wrap" class="hidden pt-1 flex justify-end">
+          <button id="quiz-next-btn" onclick="nextQuestion()" class="w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-base shadow-md shadow-brand-500/20 active:scale-95 transition-all">
+            下一题 →
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 视图 3：本轮结算页 ==================== -->
+    <section id="view-summary" class="hidden max-w-2xl mx-auto animate-fade-up">
+      <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-sm text-center space-y-6">
+        <div id="summary-emoji" class="text-6xl animate-float">🏆</div>
+        <div class="space-y-2">
+          <h2 id="summary-title" class="text-2xl sm:text-3xl font-extrabold text-slate-800">本轮通关完成！</h2>
+          <p id="summary-praise" class="text-sm sm:text-base text-slate-600 leading-relaxed max-w-lg mx-auto"></p>
+        </div>
+
+        <div class="grid grid-cols-3 gap-3 sm:gap-4">
+          <div class="bg-mint-50 rounded-2xl p-4 border border-mint-100">
+            <div id="summary-correct" class="text-2xl font-extrabold text-mint-600">0/0</div>
+            <div class="text-xs text-slate-500 font-medium mt-1">答对题数</div>
+          </div>
+          <div class="bg-brand-50 rounded-2xl p-4 border border-brand-100">
+            <div id="summary-acc" class="text-2xl font-extrabold text-brand-600">0%</div>
+            <div class="text-xs text-slate-500 font-medium mt-1">本轮正确率</div>
+          </div>
+          <div class="bg-amberwarm-50 rounded-2xl p-4 border border-amberwarm-100">
+            <div id="summary-xp" class="text-2xl font-extrabold text-amberwarm-600">+0 XP</div>
+            <div class="text-xs text-slate-500 font-medium mt-1">获得经验</div>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+          <button id="summary-retry-wrong-btn" onclick="retrySessionWrong()" class="hidden w-full sm:w-auto px-6 py-3 rounded-2xl bg-coral-500 hover:bg-coral-600 text-white font-bold text-sm shadow-sm active:scale-95 transition-all">
+            🔥 立刻重刷本轮错题
+          </button>
+          <button onclick="switchTab('lobby')" class="w-full sm:w-auto px-6 py-3 rounded-2xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-sm shadow-sm active:scale-95 transition-all">
+            返回刷题大厅
+          </button>
+          <button onclick="switchTab('stats')" class="w-full sm:w-auto px-6 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm active:scale-95 transition-all">
+            查看学情分析
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 视图 4：错题本 ==================== -->
+    <section id="view-wrong" class="hidden space-y-5 animate-fade-up">
+      <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/80 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-800 flex items-center gap-2">
+            📕 专属错题本
+            <span id="wrong-total-pill" class="text-xs font-bold px-2.5 py-1 rounded-full bg-coral-50 text-coral-600 border border-coral-100">0 题待消灭</span>
+          </h2>
+          <p class="text-sm text-slate-500 mt-1">在“错题消灭战”中答对即可自动移出错题本，把薄弱点逐个清零！</p>
+        </div>
+        <button id="start-wrong-battle-btn" onclick="startWrongBattle()" class="px-5 py-3 rounded-2xl bg-gradient-to-r from-coral-500 to-rose-500 hover:from-coral-600 hover:to-rose-600 text-white font-bold text-sm shadow-md shadow-coral-500/20 active:scale-95 transition-all shrink-0">
+          🔥 开启错题消灭战
+        </button>
+      </div>
+
+      <!-- 筛选栏 -->
+      <div class="bg-white rounded-2xl p-4 border border-slate-200/80 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="text-xs font-bold text-slate-500">板块：</span>
+          <button onclick="setWrongFilter('bank', 'all')" id="wf-bank-all" class="wf-bank-btn px-3 py-1.5 rounded-xl text-xs font-bold transition-all">全部</button>
+          <button onclick="setWrongFilter('bank', 'original')" id="wf-bank-original" class="wf-bank-btn px-3 py-1.5 rounded-xl text-xs font-bold transition-all">📘 原题实战</button>
+          <button onclick="setWrongFilter('bank', 'converted')" id="wf-bank-converted" class="wf-bank-btn px-3 py-1.5 rounded-xl text-xs font-bold transition-all">✨ 知识点转化</button>
+        </div>
+        <div class="sm:ml-auto flex items-center gap-2">
+          <label for="wf-chapter-select" class="text-xs font-bold text-slate-500 shrink-0">章节：</label>
+          <select id="wf-chapter-select" onchange="setWrongFilter('chapter', this.value)" class="flex-1 sm:flex-none text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-slate-700 outline-none focus:border-brand-500">
+            <option value="all">全部章节</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- 错题列表 -->
+      <div id="wrong-list" class="space-y-3.5">
+        <!-- JS 动态渲染 -->
+      </div>
+    </section>
+
+    <!-- ==================== 视图 5：学情分析面板 ==================== -->
+    <section id="view-stats" class="hidden space-y-6 animate-fade-up">
+      <!-- 段位与2周冲刺总览 -->
+      <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/80 shadow-sm space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="flex items-center gap-4">
+            <div id="stats-rank-icon" class="w-14 h-14 rounded-2xl bg-brand-50 text-3xl flex items-center justify-center border border-brand-100">🌱</div>
+            <div>
+              <div class="text-xs font-bold text-brand-600 uppercase tracking-wider">当前心理学段位</div>
+              <h2 id="stats-rank-name" class="text-xl sm:text-2xl font-extrabold text-slate-800">心理学萌新</h2>
+              <p id="stats-rank-next" class="text-xs text-slate-500 mt-0.5">当前经验 0 XP · 距离下一段位还差 100 XP</p>
+            </div>
+          </div>
+          <div class="bg-amberwarm-50 rounded-2xl px-4 py-3 border border-amberwarm-100">
+            <div class="text-xs font-bold text-amberwarm-600">⏳ 2周复习冲刺计划</div>
+            <div id="stats-sprint-days" class="text-base font-extrabold text-slate-800 mt-0.5">第 1 天 · 剩余 13 天</div>
+          </div>
+        </div>
+
+        <!-- 总体题库覆盖率进度条 -->
+        <div class="space-y-1.5">
+          <div class="flex justify-between text-xs font-bold text-slate-600">
+            <span>全书 108 题复习覆盖进度</span>
+            <span id="stats-cover-pct" class="text-brand-600">0% (0/108)</span>
+          </div>
+          <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+            <div id="stats-cover-bar" class="h-full bg-gradient-to-r from-brand-500 via-purple-500 to-mint-500 rounded-full transition-all duration-500" style="width: 0%;"></div>
+          </div>
+        </div>
+
+        <!-- 核心数据 6 宫格 -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+          <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-100">
+            <div class="text-xs text-slate-500 font-medium">累计刷题次</div>
+            <div id="st-attempts" class="text-xl font-extrabold text-slate-800 mt-1">0</div>
+          </div>
+          <div class="bg-mint-50/70 rounded-2xl p-3.5 border border-mint-100">
+            <div class="text-xs text-slate-500 font-medium">总正确率</div>
+            <div id="st-accuracy" class="text-xl font-extrabold text-mint-600 mt-1">0%</div>
+          </div>
+          <div class="bg-brand-50/70 rounded-2xl p-3.5 border border-brand-100">
+            <div class="text-xs text-slate-500 font-medium">已攻克题数</div>
+            <div id="st-mastered" class="text-xl font-extrabold text-brand-600 mt-1">0</div>
+          </div>
+          <div class="bg-coral-50/70 rounded-2xl p-3.5 border border-coral-100">
+            <div class="text-xs text-slate-500 font-medium">待消灭错题</div>
+            <div id="st-wrong" class="text-xl font-extrabold text-coral-600 mt-1">0</div>
+          </div>
+          <div class="bg-amberwarm-50/70 rounded-2xl p-3.5 border border-amberwarm-100">
+            <div class="text-xs text-slate-500 font-medium">最高连击</div>
+            <div id="st-maxcombo" class="text-xl font-extrabold text-amberwarm-600 mt-1">0 🔥</div>
+          </div>
+          <div class="bg-purple-50/70 rounded-2xl p-3.5 border border-purple-100">
+            <div class="text-xs text-slate-500 font-medium">累计经验值</div>
+            <div id="st-xp" class="text-xl font-extrabold text-purple-600 mt-1">0 XP</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 两大板块掌握对比 -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-slate-800">📘 原题实战区掌握度</h3>
+            <span id="st-bank-orig-acc" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-brand-50 text-brand-600">正确率 0%</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+            <div id="st-bank-orig-bar" class="h-full bg-brand-500 rounded-full transition-all duration-500" style="width: 0%;"></div>
+          </div>
+          <div id="st-bank-orig-desc" class="text-xs text-slate-500">已刷 0 / 54 题</div>
+        </div>
+
+        <div class="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-slate-800">✨ 知识点转化区掌握度</h3>
+            <span id="st-bank-conv-acc" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-purple-50 text-purple-600">正确率 0%</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+            <div id="st-bank-conv-bar" class="h-full bg-purple-500 rounded-full transition-all duration-500" style="width: 0%;"></div>
+          </div>
+          <div id="st-bank-conv-desc" class="text-xs text-slate-500">已刷 0 / 54 题</div>
+        </div>
+      </div>
+
+      <!-- 9大章节学情诊断 -->
+      <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/80 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 class="text-lg font-bold text-slate-800">🩺 9大章节学情诊断</h3>
+            <p class="text-xs text-slate-500 mt-0.5">自动标记正确率偏低或尚未开刷的薄弱章节，支持一键直达补弱</p>
+          </div>
+        </div>
+        <div id="stats-chapter-bars" class="space-y-3.5">
+          <!-- JS 动态渲染 -->
+        </div>
+      </div>
+
+      <!-- 重置数据区 -->
+      <div class="flex justify-end">
+        <button onclick="openResetModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-coral-600 hover:bg-coral-50 transition-colors">
+          🗑️ 重置所有学习数据
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- 手机端底部固定导航栏 -->
+  <nav class="sm:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-3 py-1.5 flex items-center justify-around shadow-lg">
+    <button id="nav-mobile-lobby" onclick="switchTab('lobby')" class="mob-nav-btn flex flex-col items-center gap-0.5 px-4 py-1.5 rounded-2xl text-xs font-bold transition-all">
+      <span class="text-lg leading-none">🎯</span>
+      <span>刷题大厅</span>
+    </button>
+    <button id="nav-mobile-wrong" onclick="switchTab('wrong')" class="mob-nav-btn relative flex flex-col items-center gap-0.5 px-4 py-1.5 rounded-2xl text-xs font-bold transition-all">
+      <span class="text-lg leading-none">📕</span>
+      <span>错题本</span>
+      <span id="badge-wrong-mobile" class="hidden absolute top-0.5 right-2 px-1.5 py-0.5 text-[10px] rounded-full bg-coral-500 text-white font-bold leading-none">0</span>
+    </button>
+    <button id="nav-mobile-stats" onclick="switchTab('stats')" class="mob-nav-btn flex flex-col items-center gap-0.5 px-4 py-1.5 rounded-2xl text-xs font-bold transition-all">
+      <span class="text-lg leading-none">📊</span>
+      <span>学情分析</span>
+    </button>
+  </nav>
+
+  <!-- 角落可爱的“累了点我求夸夸”悬浮按钮 -->
+  <button onclick="triggerRandomPraise()" class="fixed right-4 bottom-20 sm:bottom-6 z-30 flex items-center gap-1.5 px-3.5 py-2.5 rounded-full bg-gradient-to-r from-amberwarm-500 to-orange-400 hover:from-amberwarm-600 hover:to-orange-500 text-white text-xs sm:text-sm font-bold shadow-lg shadow-amberwarm-500/30 active:scale-95 transition-all animate-float">
+    <span>✨</span>
+    <span>累了点我求夸夸</span>
+  </button>
+
+  <!-- 自定义确认重置弹窗（替代原生 confirm） -->
+  <div id="reset-modal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 space-y-4 shadow-xl animate-pop">
+      <div class="text-3xl text-center">⚠️</div>
+      <h3 class="text-lg font-extrabold text-slate-800 text-center">确定要重置学习数据吗？</h3>
+      <p class="text-sm text-slate-500 text-center leading-relaxed">
+        重置后，你的刷题进度、错题本、连击纪录和经验值都会清空并重新开始2周计划哦。
+      </p>
+      <div class="flex items-center gap-3 pt-2">
+        <button onclick="closeResetModal()" class="flex-1 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition-colors">
+          我再想想
+        </button>
+        <button onclick="confirmResetData()" class="flex-1 py-2.5 rounded-2xl bg-coral-500 hover:bg-coral-600 text-white font-bold text-sm transition-colors">
+          确认重置
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. 章节元数据与完整 108 题内置题库（严格按要求 9 章 × 12 题）
+    // =========================================================================
+    const CHAPTERS = [
+      { id: 1, name: "第一章 绪论", icon: "🧭", desc: "心理学流派、脑机制与反射弧" },
+      { id: 2, name: "第二章 需要、动机和意志", icon: "🔥", desc: "需要层次、归因、双因素与冲突" },
+      { id: 3, name: "第三章 意识和注意", icon: "👁️", desc: "睡眠与梦、催眠、注意品质" },
+      { id: 4, name: "第四章 感觉和知觉", icon: "🎨", desc: "感受性、韦伯定律、知觉特性" },
+      { id: 5, name: "第五章 记忆", icon: "💾", desc: "三大记忆系统、遗忘规律与策略" },
+      { id: 6, name: "第六章 思维", icon: "💡", desc: "表象、问题解决、创造性思维" },
+      { id: 7, name: "第七章 情绪和情感", icon: "💖", desc: "情绪状态、应激与三大情绪理论" },
+      { id: 8, name: "第八章 能力", icon: "⚡", desc: "流体/晶体智力、智力理论与测验" },
+      { id: 9, name: "第九章 人格", icon: "🌟", desc: "气质性格、自我调控与人格测验" }
+    ];
+
+    const QUESTIONS = [
+      // ==================== 第一章 绪论 ====================
+      // 原题实战区 (1-6)
+      { id: 1, chapter: 1, bank: "original", type: "single", stem: "1879年，( ) 在德国莱比锡大学建立世界上第一个心理学实验室，标志着科学心理学的产生。", options: ["巴甫洛夫", "冯特", "斯金纳", "弗洛伊德"], answer: 1, exp: "1879年德国心理学家冯特在莱比锡大学建立了世界上第一个心理学实验室，首次采用精确实验法研究心理现象，标志着科学心理学的诞生。" },
+      { id: 2, chapter: 1, bank: "original", type: "single", stem: "一般情况下，当人在恐惧和愤怒等情绪状态下，( ) 使躯体兴奋起来，加速心跳、释放血糖，以便采取搏斗和逃走的行动。", options: ["周围神经系统", "交感神经系统", "副交感神经系统", "中枢神经系统"], answer: 1, exp: "自主神经系统分为交感神经系统和副交感神经系统，交感神经系统负责动员机体力量应付危机。" },
+      { id: 3, chapter: 1, bank: "original", type: "single", stem: "现代心理学研究认为，人的视觉中枢和听觉中枢分别主要位于大脑皮层的( )。", options: ["额叶、顶叶", "枕叶、颞叶", "顶叶、枕叶", "颞叶、额叶"], answer: 1, exp: "大脑皮层四个脑区中，枕叶主要是视觉中枢，颞叶主要是听觉中枢，顶叶负责躯体感觉，额叶负责躯体运动及高级认知。" },
+      { id: 4, chapter: 1, bank: "original", type: "single", stem: "现代研究显示，下列哪一个皮层下中枢与生理性动机与情绪有关，同时也是厌食中枢和进食中枢？", options: ["扣带回", "海马回", "杏仁核", "下丘脑"], answer: 3, exp: "下丘脑与生理性动机（如饥饿、口渴）和情绪密切相关，包含进食中枢和厌食中枢；杏仁核主要与情绪控制和情绪记忆有关。" },
+      { id: 5, chapter: 1, bank: "original", type: "single", stem: "下列哪个心理学流派关注个体所体验到的主观感受，主张教师对学生要共情、无条件积极关注？", options: ["行为主义", "格式塔", "客体关系理论", "人本主义"], answer: 3, exp: "人本主义心理学（代表人物马斯洛、罗杰斯）强调人的潜能、价值与主观感受，罗杰斯提出“无条件的积极关注”。" },
+      { id: 6, chapter: 1, bank: "original", type: "judge", stem: "负强化等同于惩罚，都是为了让目标行为减少的。", options: ["正确", "错误"], answer: 1, exp: "负强化是通过取消厌恶刺激使目标行为增加；惩罚则是为了让目标行为减少，二者方向相反。" },
+      // 知识点转化区 (7-12)
+      { id: 7, chapter: 1, bank: "converted", type: "single", stem: "(简答转化) 心理学研究的五个目标包括描述行为、解释行为、预测行为、控制行为和( )。", options: ["模仿行为", "改善行为", "记录行为", "抑制行为"], answer: 1, exp: "心理学研究期望回答五个问题，对应五大目标：描述、解释、预测、控制和改善行为。" },
+      { id: 8, chapter: 1, bank: "converted", type: "single", stem: "(简答转化) 神经元中，主要负责从其他神经元接收信息并将神经冲动传向胞体的结构是( )。", options: ["树突", "轴突", "终扣", "突触"], answer: 0, exp: "神经元由树突、胞体、轴突构成。树突接收信息并传向胞体；胞体汇总并产生冲动；轴突将冲动发送至其他神经元。" },
+      { id: 9, chapter: 1, bank: "converted", type: "single", stem: "(笔记转化) 执行反射的全部结构叫反射弧，其正确的五个组成部分顺序是( )。", options: ["感受器→运动神经元→联络神经元→感觉神经元→效应器", "感受器→感觉神经元→联络神经元→运动神经元→效应器", "效应器→感觉神经元→联络神经元→运动神经元→感受器", "感受器→联络神经元→感觉神经元→运动神经元→效应器"], answer: 1, exp: "反射弧包含感受器、感觉（传入）神经元、联络神经元、运动（传出）神经元和效应器五部分。" },
+      { id: 10, chapter: 1, bank: "converted", type: "single", stem: "(材料题转化) 幼儿小王抢玩具被老师罚整理玩具后，学会改用棒棒糖与小朋友交换并愉快游戏。从行为主义看，老师的惩罚和小王获得愉快游戏分别属于( )。", options: ["负强化、正强化", "惩罚、正强化", "消退、替代强化", "惩罚、负强化"], answer: 1, exp: "老师用不喜欢的活动减少抢东西行为属于惩罚；交换后得到玩具和快乐游戏作为奖励增加了良好行为，属于正强化。" },
+      { id: 11, chapter: 1, bank: "converted", type: "judge", stem: "(考点转化) 脑的结构是功能的基础，且脑结构与心理功能之间是一一对应的简单对应关系。", options: ["正确", "错误"], answer: 1, exp: "结构是功能的基础，但二者并非简单对应关系：一种功能需要多种结构参与，一种结构也可以参与多种功能。" },
+      { id: 12, chapter: 1, bank: "converted", type: "judge", stem: "(简答转化) 人的心理活动就其产生的方式来说都是脑的反射活动，就其内容来说都是脑对客观现实的主观反映。", options: ["正确", "错误"], answer: 0, exp: "心理的实质是脑的机能，是脑对客观现实的主观反映，既依赖刺激物特性也依赖加工主体的主观性。" },
+
+      // ==================== 第二章 需要、动机和意志 ====================
+      // 原题实战区 (13-18)
+      { id: 13, chapter: 2, bank: "original", type: "single", stem: "下列哪一种心理过程是由目标或对象引导、激发和维持的个体活动的一种内在心理过程或内部动力？", options: ["需要", "动机", "意志", "情绪"], answer: 1, exp: "动机是在需要基础上产生的，由目标或对象引导、激发和维持个体活动的内在动力。" },
+      { id: 14, chapter: 2, bank: "original", type: "single", stem: "若一个学生总是把失败归因于“缺乏能力”，这属于韦纳归因理论中的( )因素，长期如此易陷入“习得性无助感”。", options: ["内部、稳定、不可控", "内部、不稳定、可控", "外部、稳定、不可控", "外部、不稳定、可控"], answer: 0, exp: "在韦纳的三维度归因中，能力属于内部、稳定、不可控因素；努力属于内部、不稳定、可控因素。" },
+      { id: 15, chapter: 2, bank: "original", type: "single", stem: "下列属于赫茨伯格双因素理论中“激励因素”的是( )。", options: ["薪金", "同事间的人际关系", "工作环境", "工作挑战性"], answer: 3, exp: "薪金、人际关系、工作环境属于与情境相关的保健因素；工作挑战性、成就感等与工作内容本身相关的属于激励因素。" },
+      { id: 16, chapter: 2, bank: "original", type: "single", stem: "确定活动目的的过程中，“鱼和熊掌不可兼得”是指意志行动中的( )。", options: ["双避冲突", "趋避冲突", "双趋冲突", "多重趋避冲突"], answer: 2, exp: "两个目标都想追求但只能选择其一，称为双趋冲突；想求帮忙又怕被拒则是趋避冲突。" },
+      { id: 17, chapter: 2, bank: "original", type: "judge", stem: "把学习成绩低归因于脑袋笨，对以后的学习能产生有利影响。", options: ["正确", "错误"], answer: 1, exp: "归因于脑袋笨（能力低）会导致丧失学习信心、产生习得性无助，对以后学习造成消极影响。" },
+      { id: 18, chapter: 2, bank: "original", type: "judge", stem: "学习动机越强，学生的学习效率就越好。", options: ["正确", "错误"], answer: 1, exp: "根据耶克斯-多德森定律，动机强度与工作效率呈倒U形曲线关系，中等强度的动机最有利于任务完成。" },
+      // 知识点转化区 (19-24)
+      { id: 19, chapter: 2, bank: "converted", type: "single", stem: "(简答转化) 脂肪调定点理论认为，饥饿感与血液中脂肪细胞分泌的一种激素有关，该激素是( )。", options: ["肾上腺素", "抑脂酶（leptin）", "多巴胺", "内啡肽"], answer: 1, exp: "抑脂酶释放量与脂肪储存能量成正比，胖人较高、瘦人较低，体重低于调定点时饥饿感会增加。" },
+      { id: 20, chapter: 2, bank: "converted", type: "single", stem: "(简答转化) 弗洛伊德的性本能发展理论中，儿童出现恋母情结（俄狄浦斯情结）的阶段是( )。", options: ["口唇期（0-1岁）", "肛门期（1-3岁）", "前生殖器期/性器期（3-6岁）", "潜伏期（6-11岁）"], answer: 2, exp: "3-6岁为前生殖器期（性器期），是性别认同、超我形成和出现恋母/恋父情结的关键阶段。" },
+      { id: 21, chapter: 2, bank: "converted", type: "single", stem: "(简答转化) 弗洛姆的期望理论中，动机强度（M）的计算公式为( )。", options: ["效价(V) + 期望值(E)", "效价(V) × 期望值(E)", "效价(V) ÷ 期望值(E)", "需要(N) × 诱因(I)"], answer: 1, exp: "弗洛姆认为激励水平取决于效价（目标吸引力）与期望值（实现目标主观概率）的乘积：M = V × E。" },
+      { id: 22, chapter: 2, bank: "converted", type: "single", stem: "(笔记转化) 意志品质中，反映意志的抑制职能、能自觉灵活控制自己情绪与约束言行的是( )。", options: ["自觉性", "果断性", "坚韧性", "自制力"], answer: 3, exp: "意志品质包含自觉性、果断性、坚韧性和自制力，其中自制力反映意志的抑制职能。" },
+      { id: 23, chapter: 2, bank: "converted", type: "judge", stem: "(笔记转化) 马斯洛把前四种基本需要（生理、安全、归属与爱、尊重）激发的动机称为“缺失性动机”。", options: ["正确", "错误"], answer: 0, exp: "马斯洛将前四个层次划为基本需要，因缺乏这些基本需要而激发的动机称为缺失性动机。" },
+      { id: 24, chapter: 2, bank: "converted", type: "judge", stem: "(笔记转化) 赫茨伯格认为，满意的对立面是没有满意，不满意的对立面是没有不满意。", options: ["正确", "错误"], answer: 0, exp: "赫茨伯格修正了传统观点，认为激励因素带来满意（反面是没有满意），保健因素消除不满意（反面是没有不满意）。" },
+
+      // ==================== 第三章 意识和注意 ====================
+      // 原题实战区 (25-30)
+      { id: 25, chapter: 3, bank: "original", type: "single", stem: "我们的行为与时间循环相联系，学习到深夜，睡眠不够，学习效率就会降低。这是何种心理现象？", options: ["注意的起伏现象", "注意集中", "机体“生物钟”的表现", "知觉节律现象"], answer: 2, exp: "睡与醒的周期循环及生理节律变化属于机体“生物钟”（生物节律）的表现。" },
+      { id: 26, chapter: 3, bank: "original", type: "single", stem: "睡眠的第三、四阶段为深睡期（沉睡期），此时脑电波以( )为主，频率很慢而振幅极大。", options: ["δ波", "β波", "θ波", "α波"], answer: 0, exp: "觉醒状态为β波，过渡期为α波，轻睡期增多θ波，第三、四阶段深睡期表现为δ波。" },
+      { id: 27, chapter: 3, bank: "original", type: "single", stem: "科学家尝试探讨梦的由来，下面关于梦的“不正确”说法是( )。", options: ["梦与人的无意识有关", "是以独特的语法规则表达当前所关注的事", "是清醒时思维的继续", "神经细胞是完全抑制"], answer: 3, exp: "生物学观点认为梦是在大脑皮层大部分细胞抑制、但仍有“少数脑细胞活动”的情况下发生的，并非完全抑制。" },
+      { id: 28, chapter: 3, bank: "original", type: "single", stem: "老师一边讲课，一边观察学生的反应，这体现了注意的哪种品质？", options: ["注意分配", "注意稳定性", "注意广度", "注意转移"], answer: 0, exp: "在同一时间内把注意指向不同的对象和活动，称为注意的分配。" },
+      { id: 29, chapter: 3, bank: "original", type: "judge", stem: "注意转移即注意分散。", options: ["正确", "错误"], answer: 1, exp: "注意转移是根据新任务主动、有目的地转换对象；注意分散（分心）是被无关刺激吸引，是被动的、消极的。" },
+      { id: 30, chapter: 3, bank: "original", type: "judge", stem: "自动化的意识状态不需要投入任何注意就能进行。", options: ["正确", "错误"], answer: 1, exp: "自动化意识状态是不需要投入“很多”注意就能顺利进行，并非完全不需要注意。" },
+      // 知识点转化区 (31-36)
+      { id: 31, chapter: 3, bank: "converted", type: "single", stem: "(简答转化) 下列哪项“不属于”催眠状态下的意识特征？", options: ["感觉麻痹", "感觉扭曲和幻觉", "解除抑制", "意识活动完全停止"], answer: 3, exp: "进入催眠状态后，人的意识活动并未停止，只是变得不能自主，特征包括感觉麻痹、感觉扭曲和幻觉、解除抑制、对催眠经验的记忆消失。" },
+      { id: 32, chapter: 3, bank: "converted", type: "single", stem: "(笔记转化) 注意具有选择、维持、调节和监督三种功能，其中最首要的功能是( )。", options: ["选择功能", "维持功能", "调节功能", "监督功能"], answer: 0, exp: "选择功能是注意的首要功能，确定心理活动方向；调节和监督是最重要的功能。" },
+      { id: 33, chapter: 3, bank: "converted", type: "single", stem: "(材料题转化) 张老师教古诗时小朋友东张西望，为引起和保持学生的“有意注意”，下列做法最对症的是( )。", options: ["穿颜色极其艳丽的新衣服", "讲述学习这首古诗的意义和目的，提出学习目标", "突然敲击黑板制造巨大声响", "放任学生自由讨论无关话题"], answer: 1, exp: "引起和保持有意注意的条件包括加深对活动目的任务的理解、培养间接兴趣、合理组织活动和意志努力；A/C属于引起无意注意。" },
+      { id: 34, chapter: 3, bank: "converted", type: "single", stem: "(笔记转化) 认为“梦是清醒时思维的继续或扩展（日有所思，夜有所梦）”的是哪种心理学视角？", options: ["精神分析学派", "认知心理学家", "行为主义学派", "生物学家"], answer: 1, exp: "弗洛伊德认为梦是潜意识的窗口；认知心理学家认为梦是清醒时思维的继续或扩展，具有认知整合功能。" },
+      { id: 35, chapter: 3, bank: "converted", type: "judge", stem: "(笔记转化) 在课堂教学中，教师提问应当“先提问后指名”，如果先指名后提问，其他学生就容易失去有意注意。", options: ["正确", "错误"], answer: 0, exp: "先提问能促使全体学生保持有意注意思考问题，再指名回答教学效果更好。" },
+      { id: 36, chapter: 3, bank: "converted", type: "judge", stem: "(笔记转化) 随着年龄增长，快速眼动睡眠（REM）在总睡眠中所占的比例会逐渐增加。", options: ["正确", "错误"], answer: 1, exp: "恰恰相反，胎儿REM占比高达75%，幼儿约50%，成年人约25%，老年人约为10%，随年龄增长呈下降趋势。" },
+
+      // ==================== 第四章 感觉和知觉 ====================
+      // 原题实战区 (37-42)
+      { id: 37, chapter: 4, bank: "original", type: "single", stem: "研究表明，蜜蜂的一只翅膀从1厘米的高处落在我们的脸上，我们才能感觉到它的存在，这是何种感觉现象？", options: ["绝对感受性", "适应", "差别感受性", "差别感觉阈限"], answer: 0, exp: "觉察出最小刺激量的能力称为绝对感受性。" },
+      { id: 38, chapter: 4, bank: "original", type: "single", stem: "做菜的人因为不停地品尝菜的味道，就会放调料越来越多，菜上了餐桌后吃菜的人就觉得味道太重了。这说明了味觉的( )。", options: ["整合", "对比", "适应", "联觉"], answer: 2, exp: "由于刺激物持续作用引起感受性下降的现象，属于感觉适应。" },
+      { id: 39, chapter: 4, bank: "original", type: "single", stem: "生活中，人们往往会以貌取人，认为漂亮的人更可能有美德。这是何种心理现象？", options: ["近因效应", "首因效应", "刻板印象", "晕轮效应"], answer: 3, exp: "晕轮效应（光环效应）是指对他人的某种突出特征形成好或坏的印象后，倾向于据此推论其其他方面的特征。" },
+      { id: 40, chapter: 4, bank: "original", type: "single", stem: "当王丽知觉一个单词时，视觉系统先确认构成单词的字母特征，再结合确认字母，最后结合形成单词，这种加工方式是( )。", options: ["局部加工", "整体加工", "自上而下加工", "自下而上加工"], answer: 3, exp: "从感受器对细小特征的加工开始逐步形成完整知觉，称为自下而上加工（数据驱动加工）。" },
+      { id: 41, chapter: 4, bank: "original", type: "judge", stem: "所有的感觉适应过程都是感受性提升的过程。", options: ["正确", "错误"], answer: 1, exp: "感觉适应既可以提高感受性（如暗适应），也可以降低感受性（如明适应、嗅觉适应）。" },
+      { id: 42, chapter: 4, bank: "original", type: "judge", stem: "知觉就是观察。", options: ["正确", "错误"], answer: 1, exp: "观察是有目的、有计划的系统知觉，但一般知觉未必是观察。" },
+      // 知识点转化区 (43-48)
+      { id: 43, chapter: 4, bank: "converted", type: "single", stem: "(课件转化) 根据韦伯定律 ΔL / Lb = K，关于韦伯分数 K 的说法正确的是( )。", options: ["韦伯分数越大，感觉越敏锐", "韦伯分数越小，感觉越敏锐", "韦伯分数与感受性无关", "所有感觉的韦伯分数都相同"], answer: 1, exp: "1/K 被视作判断感受性大小的指标，韦伯分数 K 越小，说明引起差别感觉所需的相对增量越小，感觉越敏锐。" },
+      { id: 44, chapter: 4, bank: "converted", type: "single", stem: "(课件转化) 下列选项中，属于形成深度知觉的“双眼线索”的是( )。", options: ["线条透视和空气透视", "纹理梯度和对象重叠", "双眼视差和视轴辐合", "相对大小和运动视差"], answer: 2, exp: "需要两只眼睛参与的双眼线索主要是双眼视差和视轴辐合；其余均为单眼线索。" },
+      { id: 45, chapter: 4, bank: "converted", type: "single", stem: "(简答转化) 印象管理的五种策略包括迎合、自我美化、自我表露、威胁和( )。", options: ["逃避", "恳求", "归因", "投射"], answer: 1, exp: "印象管理的五大策略为：迎合、自我美化、自我表露、威胁、恳求。" },
+      { id: 46, chapter: 4, bank: "converted", type: "single", stem: "(课件转化) 当我们从明亮的环境走入黑暗的环境时，视网膜对光的感受性会迅速提高，这种现象称为( )。", options: ["明适应", "暗适应", "感觉对比", "感觉补偿"], answer: 1, exp: "从亮处到暗处感受性提高是暗适应；从暗处到亮处感受性降低是明适应。" },
+      { id: 47, chapter: 4, bank: "converted", type: "judge", stem: "(课件转化) 最小可觉差（JND）是一种心理量，在物理量上对应于差别感觉阈限。", options: ["正确", "错误"], answer: 0, exp: "JND可用作测量感觉量大小的单位，属心理量，物理上对应差别感觉阈限。" },
+      { id: 48, chapter: 4, bank: "converted", type: "judge", stem: "(简答转化) 低于正常感觉阈限的刺激，人觉察不到它的存在，因此也不会对人的心理和行为产生任何影响。", options: ["正确", "错误"], answer: 1, exp: "低于正常意识水平的阈下刺激也会产生影响，人具有阈下知觉能力（如盲视、内隐记忆等）。" },
+
+      // ==================== 第五章 记忆 ====================
+      // 原题实战区 (49-54)
+      { id: 49, chapter: 5, bank: "original", type: "single", stem: "信息加工系统的加工平台是( )。", options: ["感觉记忆", "工作记忆", "长时记忆", "语义记忆"], answer: 1, exp: "短时记忆储存正在加工和使用的信息，是信息加工系统的核心加工平台，因此又称为工作记忆。" },
+      { id: 50, chapter: 5, bank: "original", type: "single", stem: "在学习游泳之前，小兰通过阅读书籍记住了一些与游泳相关的知识。小兰对游泳知识的记忆是( )。", options: ["陈述性记忆", "程序性记忆", "瞬时记忆", "短时记忆"], answer: 0, exp: "对事实和概念性知识的记忆属于陈述性记忆；对动作技能和先后顺序操作的记忆才是程序性记忆。" },
+      { id: 51, chapter: 5, bank: "original", type: "single", stem: "晓东在记忆英文单词时，如果不对其加以复述，这个单词在他头脑中只能保持几十秒。这种记忆现象是( )。", options: ["瞬时记忆", "短时记忆", "长时记忆", "内隐记忆"], answer: 1, exp: "短时记忆的保持时间约为20~30秒（一般不超过1分钟），若不复述就会遗忘。" },
+      { id: 52, chapter: 5, bank: "original", type: "single", stem: "让小丽先后学习两组难易相当、性质相似的材料，随后的检查发现她对前面一组材料的回忆效果不如后面一组好，这是由于受到( )。", options: ["倒摄抑制", "前摄抑制", "分化抑制", "延缓抑制"], answer: 0, exp: "后面学习的材料对前面学习材料的干扰称为倒摄抑制（倒摄干扰）；前面干扰后面则是前摄抑制。" },
+      { id: 53, chapter: 5, bank: "original", type: "judge", stem: "短时记忆的容量可以随知识经验的增加而增加。", options: ["正确", "错误"], answer: 1, exp: "短时记忆的容量恒定为7±2个组块，不随知识经验变化；但每个组块包含的信息量（短时记忆广度）可以随经验扩大。" },
+      { id: 54, chapter: 5, bank: "original", type: "judge", stem: "短时记忆向长时记忆转化的重要条件是想象。", options: ["正确", "错误"], answer: 1, exp: "短时记忆向长时记忆转化的重要条件是复述（尤其是精细复述）。" },
+      // 知识点转化区 (55-60)
+      { id: 55, chapter: 5, bank: "converted", type: "single", stem: "(简答转化) 关于感觉记忆的特征，下列说法“错误”的是( )。", options: ["瞬间能储存大量信息", "信息保持时间很短", "按刺激的语义特征编码", "部分信息经模式识别进入短时记忆"], answer: 2, exp: "感觉记忆中的信息未经任何加工，是按刺激的“物理特征”（视象和声象）编码，而非语义编码。" },
+      { id: 56, chapter: 5, bank: "converted", type: "single", stem: "(简答转化) 德国心理学家艾宾浩斯研究遗忘曲线时，采用的记忆材料和保持量测量指标分别是( )。", options: ["诗歌、回忆率", "无意义音节、再学法的节省率", "单词表、再认率", "数字串、组块数"], answer: 1, exp: "艾宾浩斯以自己为被试，采用无意义音节为材料，以再学法的节省率为指标，发现了先快后慢的遗忘曲线。" },
+      { id: 57, chapter: 5, bank: "converted", type: "single", stem: "(材料题转化) 长跑运动员S.F.将一长串随机数字编码为不同的赛跑时间从而轻松记住，这利用了短时记忆的( )策略。", options: ["机械复述", "组块策略", "听觉编码", "前摄干扰"], answer: 1, exp: "组块是通过信息间的联系将多个零散信息组合成有意义的认知单元，从而大幅扩大短时记忆储存的信息量。" },
+      { id: 58, chapter: 5, bank: "converted", type: "single", stem: "(简答转化) 下列方法中，属于增强“长时记忆”效果的策略是( )。", options: ["减少分心刺激", "善用听觉编码", "轨迹法与自我测试", "使目的单纯化"], answer: 2, exp: "A/D属于感觉记忆阶段策略；B属于改善短时记忆方法；轨迹法、自我测试、多重编码、元记忆属于长时记忆策略。" },
+      { id: 59, chapter: 5, bank: "converted", type: "judge", stem: "(材料题转化) 为了有效复习并克服遗忘，适当的过度学习一般以超过刚好会背程度的50%为宜。", options: ["正确", "错误"], answer: 0, exp: "适当过度学习（约超过50%）能显著提高记忆保持效果，过多则会增加疲劳和干扰。" },
+      { id: 60, chapter: 5, bank: "converted", type: "judge", stem: "(简答转化) 记忆的储存是一个消极被动的过程，储存在记忆中的信息不会发生质和量的变化。", options: ["正确", "错误"], answer: 1, exp: "记忆储存是一个积极主动的过程，存储在记忆中的信息在质和量上都仍然会发生改变。" },
+
+      // ==================== 第六章 思维 ====================
+      // 原题实战区 (61-66)
+      { id: 61, chapter: 6, bank: "original", type: "single", stem: "团体决策过程中常使用“头脑风暴法”，让成员针对问题尽可能多地想出解决方案，这种思维方式称为( )。", options: ["聚合思维", "经验思维", "直觉思维", "发散思维"], answer: 3, exp: "沿着不同方向思考、探索多种答案的思维称为发散思维（求异思维）。" },
+      { id: 62, chapter: 6, bank: "original", type: "single", stem: "小亮在解决物理问题时，能够把各种解法逐一列出并加以尝试，最终找到最佳解法。这种解题策略属于( )。", options: ["启发式", "推理式", "算法式", "归纳式"], answer: 2, exp: "算法式是把所有可能的解法逐一列出尝试，保证找到解但耗时；启发式则是凭经验寻找捷径。" },
+      { id: 63, chapter: 6, bank: "original", type: "single", stem: "重复进行的相同的心理操作所引起的对活动的准备状态，使个体按较固定方式解决问题的倾向，称为( )。", options: ["功能固着", "定势", "原型启发", "迁移"], answer: 1, exp: "重复先前心理操作引起的心理准备状态称为心理定势；把某种固定功能赋予物体则是功能固着。" },
+      { id: 64, chapter: 6, bank: "original", type: "single", stem: "小明在职场上能“以退为进”，最终得到领导和同事认可，这种问题解决的启发式策略属于( )。", options: ["手段-目的分析法", "类比推理法", "爬山法", "逆向搜索法"], answer: 2, exp: "爬山法在接近目标时有时需要暂时退一步（迂回）以越过障碍，即“以退为进”。" },
+      { id: 65, chapter: 6, bank: "original", type: "judge", stem: "知觉、表象和概念等心理反映都具有概括性。", options: ["正确", "错误"], answer: 0, exp: "知觉、表象和概念都具有概括性，只是概括的水平不同而已。" },
+      { id: 66, chapter: 6, bank: "original", type: "judge", stem: "概念一旦形成，就不再改变。", options: ["正确", "错误"], answer: 1, exp: "概念是对事物内部本质和共同属性的认识，随着人类和个体认识的深入，概念也会不断改变。" },
+      // 知识点转化区 (67-72)
+      { id: 67, chapter: 6, bank: "converted", type: "single", stem: "(简答转化) 英国心理学家华拉斯提出创造性思维的四阶段依次为( )。", options: ["准备→酝酿→顿悟→验证", "酝酿→准备→验证→顿悟", "准备→顿悟→酝酿→验证", "发现→准备→顿悟→验证"], answer: 0, exp: "华拉斯认为无论是科学还是艺术创造，大体都经历准备、酝酿、顿悟、验证四个阶段。" },
+      { id: 68, chapter: 6, bank: "converted", type: "single", stem: "(简答转化) 问题空间由三个部分共同定义，它们分别是初始状态、目标状态和( )。", options: ["心理定势", "认知操作", "表象系统", "言语工具"], answer: 1, exp: "初始状态、目标状态以及为了达到目标允许采取的认知操作，三者共同定义了问题空间。" },
+      { id: 69, chapter: 6, bank: "converted", type: "single", stem: "(材料题转化) 在“两绳问题”实验中，多数被试只看到钳子剪铁丝的用途，没想到把它当作重物系在绳子上，这体现了( )对问题解决的影响。", options: ["原型启发", "功能固着", "思维定势", "发散思维"], answer: 1, exp: "把某种固有功能赋予特定物体而看不到其其他用途的倾向，称为功能固着。" },
+      { id: 70, chapter: 6, bank: "converted", type: "single", stem: "(简答转化) 表象具有形象性、概括性和( )三大特征。", options: ["间接性", "可操作性", "恒常性", "选择性"], answer: 1, exp: "表象的三大特征为形象性、概括性和可操作性（如心理旋转）。" },
+      { id: 71, chapter: 6, bank: "converted", type: "judge", stem: "(简答转化) 心理定势对问题解决只有消极的妨碍作用，没有任何积极意义。", options: ["正确", "错误"], answer: 1, exp: "在环境不变时，心理定势能帮助人快速应用已有方法解决问题，具有积极作用；仅在情境变化时起消极作用。" },
+      { id: 72, chapter: 6, bank: "converted", type: "judge", stem: "(简答转化) 专家与新手在解决问题上的差异，只体现在知识数量上，与知识组织方式无关。", options: ["正确", "错误"], answer: 1, exp: "专家与新手的差异同时体现在知识数量和知识组织方式（结构化、组块化程度）两个方面。" },
+
+      // ==================== 第七章 情绪和情感 ====================
+      // 原题实战区 (73-78)
+      { id: 73, chapter: 7, bank: "original", type: "single", stem: "沙赫特认为，情绪是多种因素共同作用的结果，其中起决定作用的因素是( )。", options: ["外界环境刺激", "机体生理变化", "中枢神经系统的活动", "认知过程"], answer: 3, exp: "沙赫特和辛格的激活归因情绪学说认为情绪由环境刺激、生理变化和认知三因素决定，其中认知起决定性作用。" },
+      { id: 74, chapter: 7, bank: "original", type: "single", stem: "当同学们获悉本班取得学校合唱比赛第一名的成绩时欣喜若狂，他们的情绪状态属于( )。", options: ["激情", "心境", "应激", "热情"], answer: 0, exp: "激情是一种爆发式的、强烈的、持续时间较短的情绪状态。" },
+      { id: 75, chapter: 7, bank: "original", type: "single", stem: "莉莉失恋后，很长一段时间整日无精打采，这种微弱、持久而具有弥漫性的情绪状态是( )。", options: ["激情", "热情", "心境", "应激"], answer: 2, exp: "心境发生缓慢、持续时间较长、相对微弱且具有弥漫性（渲染性）。" },
+      { id: 76, chapter: 7, bank: "original", type: "single", stem: "向东解决了困扰他多日的数学难题后产生的喜悦感，属于高级情感中的( )。", options: ["美感", "道德感", "理智感", "效能感"], answer: 2, exp: "理智感是在智力活动中认识和评价事物（如求知、解出难题）时产生的情感体验。" },
+      { id: 77, chapter: 7, bank: "original", type: "judge", stem: "根据詹姆斯-兰格学说，当我们看到一条蛇后，会先感受到恐惧，然后身体才会因为害怕而发抖。", options: ["正确", "错误"], answer: 1, exp: "詹姆斯-兰格学说恰恰相反，认为先有身体变化（发抖、哭泣），对身体变化的知觉才产生情绪（“因为发抖所以害怕”）。" },
+      { id: 78, chapter: 7, bank: "original", type: "judge", stem: "改变认知是一种问题集中性应对。", options: ["正确", "错误"], answer: 1, exp: "改变认知（如积极评价、自我控制）是以控制情绪反应为目的的，属于情绪集中性应对。" },
+      // 知识点转化区 (79-84)
+      { id: 79, chapter: 7, bank: "converted", type: "single", stem: "(简答转化) 霍尔姆斯和雷赫编制的社会再适应评定量表中，规定生活变化单位（LCU）最高（100分）的事件是( )。", options: ["离婚", "失业", "配偶死亡", "结婚"], answer: 2, exp: "研究者认为配偶死亡引起的生活变化程度最大，规定其LCU计量单位为100。" },
+      { id: 80, chapter: 7, bank: "converted", type: "single", stem: "(简答转化) 面对应激时，“直接解决问题”、“分步解决问题”和“寻求社会支持”属于( )。", options: ["情绪集中性应对", "问题集中性应对", "心理防御机制", "情绪疏泄"], answer: 1, exp: "通过解决引起应激的有关问题以消除负面影响的方法称为问题集中性应对。" },
+      { id: 81, chapter: 7, bank: "converted", type: "single", stem: "(材料题转化) 看到森林里的老虎会恐惧，看到铁笼里的老虎则感到好奇。强调“信息要经过大脑皮层评价和估量才产生情绪”的是( )。", options: ["詹姆斯-兰格学说", "阿诺德的评定-兴奋学说", "坎农-巴德学说", "情绪分化理论"], answer: 1, exp: "阿诺德提出评定—兴奋学说，认为情绪产生与有机体对客观事物的大脑皮层评价和估量密切相关。" },
+      { id: 82, chapter: 7, bank: "converted", type: "single", stem: "(简答转化) 关于情绪与情感的关系，下列说法“错误”的是( )。", options: ["情绪是情感的表现形式", "情感是情绪的内容", "情绪比情感产生更早", "情感比情绪更具情境性和不稳定性"], answer: 3, exp: "情绪具有情境性、较不稳定，且在个体发展中比情感产生更早；情感则更稳定、深刻。" },
+      { id: 83, chapter: 7, bank: "converted", type: "judge", stem: "(简答转化) 霍尔姆斯和雷赫的研究指出，如果一年中生活变化单位（LCU）超过300，第二年生病的可能性高达70%。", options: ["正确", "错误"], answer: 0, exp: "LCU超过200单位患病概率增高，超过300单位第二年生病可能性达70%。" },
+      { id: 84, chapter: 7, bank: "converted", type: "judge", stem: "(简答转化) 情绪在个体身上的外显表现称为表情，仅指面部表情。", options: ["正确", "错误"], answer: 1, exp: "表情主要区分为面部表情、言语表情和体态表情三类，并非只有面部表情。" },
+
+      // ==================== 第八章 能力 ====================
+      // 原题实战区 (85-90)
+      { id: 85, chapter: 8, bank: "original", type: "single", stem: "直接影响活动效率，使活动顺利完成的个性心理特征称为( )。", options: ["意志", "能力", "素质", "性格"], answer: 1, exp: "能力是直接影响活动效率、使活动顺利完成的个性心理特征。" },
+      { id: 86, chapter: 8, bank: "original", type: "single", stem: "( ) 的主要作用是处理熟悉的、已加工过的问题，主要受后天教育和经验的影响。", options: ["流体智力", "晶体智力", "情境智力", "经验智力"], answer: 1, exp: "卡特尔将智力分为流体智力（先天为主，处理新问题/抽象推理）和晶体智力（后天教育经验为主，处理熟悉问题）。" },
+      { id: 87, chapter: 8, bank: "original", type: "single", stem: "表示儿童智力年龄（MA）与实足年龄（CA）之间关系的相对数称为( )。", options: ["智力年龄", "离差智商", "比率智商", "智龄常数"], answer: 2, exp: "斯坦福-比奈量表采用比率智商：IQ = (MA / CA) × 100。" },
+      { id: 88, chapter: 8, bank: "original", type: "single", stem: "心理学上把多种能力的有机结合使活动得以高效实现的状况称为( )。", options: ["能力", "才能", "天才", "智力"], answer: 1, exp: "多种能力有机结合使活动高效实现叫才能；才能的高度发展叫天才。" },
+      { id: 89, chapter: 8, bank: "original", type: "judge", stem: "知识越多，能力越强。", options: ["正确", "错误"], answer: 1, exp: "知识掌握无止境，能力发展有一定限度，二者发展不同步，知识多能力不一定强。" },
+      { id: 90, chapter: 8, bank: "original", type: "judge", stem: "个体能力差异主要是由遗传因素决定的。", options: ["正确", "错误"], answer: 1, exp: "遗传只为能力发展提供了可能性，将其变成现实性还需要环境、家庭、学校教育和主观能动性共同作用。" },
+      // 知识点转化区 (91-96)
+      { id: 91, chapter: 8, bank: "converted", type: "single", stem: "(简答转化) 斯腾伯格提出的三元智力理论由智力成分亚理论、智力情境亚理论和( )构成。", options: ["智力结构亚理论", "智力经验亚理论", "多元智力亚理论", "流体智力亚理论"], answer: 1, exp: "斯腾伯格三元智力理论包含成分、情境、经验三个亚理论。" },
+      { id: 92, chapter: 8, bank: "converted", type: "single", stem: "(简答转化) 韦克斯勒智力量表包含言语和操作两个分量表，并将比率智商改为了( )，使智商不受年龄限制。", options: ["相对智商", "离差智商", "标准智龄", "常态智商"], answer: 1, exp: "韦克斯勒改用离差智商，表示个体在同年龄组正常人中的相对地位。" },
+      { id: 93, chapter: 8, bank: "converted", type: "single", stem: "(简答转化) 根据智力毕生发展的研究，流体智力与晶体智力的发展趋势分别是( )。", options: ["均在中年后下降", "均在一生中稳步上升", "流体智力中年后下降，晶体智力一生稳步上升", "流体智力一生上升，晶体智力中年后下降"], answer: 2, exp: "流体智力约在20-25岁达顶峰、中年后下降；晶体智力在人的一生中稳步上升。" },
+      { id: 94, chapter: 8, bank: "converted", type: "single", stem: "(材料题转化) 王安石《伤仲永》中，方仲永幼时天赋异禀却因父亲不让继续学习而泯然众人，这说明( )。", options: ["遗传决定能力发展的现实性", "遗传决定可能性，环境与教育决定现实性", "智力完全由后天决定", "早期教育作用是永久不变的"], answer: 1, exp: "能力发展是遗传和环境相互作用的产物，遗传决定可能性，环境与教育决定现实性。" },
+      { id: 95, chapter: 8, bank: "converted", type: "judge", stem: "(简答转化) 能力发展的个体差异表现为：能力高的人发展快、达到高峰的时间晚；能力低的人发展慢、达到高峰的时间早。", options: ["正确", "错误"], answer: 0, exp: "这是能力发展一般趋势中个体差异的典型规律。" },
+      { id: 96, chapter: 8, bank: "converted", type: "judge", stem: "(简答转化) 智力水平越高，学业成绩就一定越好，二者呈完全正比关系。", options: ["正确", "错误"], answer: 1, exp: "智力水平与学业成绩呈中等程度相关，成绩还受学习动机、知识结构、习惯等多种因素影响。" },
+
+      // ==================== 第九章 人格 ====================
+      // 原题实战区 (97-102)
+      { id: 97, chapter: 9, bank: "original", type: "single", stem: "戴玉同学多愁善感，办事优柔寡断，反应缓慢，但善于觉察别人行动中的细微变化，情感细腻，她属于哪种气质类型？", options: ["胆汁质", "多血质", "粘液质", "抑郁质"], answer: 3, exp: "情感细腻、多愁善感、反应缓慢、善于察觉细微变化是抑郁质的典型特征。" },
+      { id: 98, chapter: 9, bank: "original", type: "single", stem: "“江山易改，本性难移”，一个人的人格一旦形成轻易不会发生改变，这体现了人格的( )。", options: ["整体性", "稳定性", "独特性", "社会性"], answer: 1, exp: "人格具有整体性、稳定性、独特性和社会性，“江山易改本性难移”体现稳定性。" },
+      { id: 99, chapter: 9, bank: "original", type: "single", stem: "中学生晓晓争强好胜，性格急躁，富有竞争意识，常处于紧张状态很难放松，她属于( )。", options: ["A型人格", "B型人格", "C型人格", "D型人格"], answer: 0, exp: "A型人格典型特征为有匆忙感、进取心强、富有竞争性、急躁紧张。" },
+      { id: 100, chapter: 9, bank: "original", type: "single", stem: "艾里克森认为，12-18岁（青年期）的发展任务是( )，在意友谊和忠诚。", options: ["建立自我同一性和防止同一性混乱", "获得亲密感以避免孤独感", "获得勤奋感而克服自卑感", "获得主动感和克服内疚感"], answer: 0, exp: "12-18岁的核心任务是建立自我同一性、防止同一性混乱；18-25岁才是获得亲密感避免孤独感。" },
+      { id: 101, chapter: 9, bank: "original", type: "judge", stem: "气质没有好坏之分，但性格却有好坏之别。", options: ["正确", "错误"], answer: 0, exp: "气质是先天的心理活动动力特征，无好坏善恶之分；性格反映社会本质，有好坏善恶之别。" },
+      { id: 102, chapter: 9, bank: "original", type: "judge", stem: "奥尔波特认为，一个人最典型、最具概括性的特质是中心特质。", options: ["正确", "错误"], answer: 1, exp: "奥尔波特认为一个人最典型、最具概括性、渗透于全部行为的特质是“首要特质”。" },
+      // 知识点转化区 (103-108)
+      { id: 103, chapter: 9, bank: "converted", type: "single", stem: "(简答转化) 人格的自我调控系统以自我意识为核心，包括自我认知、自我体验和( )三个子系统。", options: ["自我防御", "自我控制", "自我美化", "自我实现"], answer: 1, exp: "自我调控系统由自我认知（认识）、自我体验（情感）和自我控制（行为调节）组成。" },
+      { id: 104, chapter: 9, bank: "converted", type: "single", stem: "(简答转化) 罗夏墨迹测验和主题统觉测验（TAT）均属于哪种人格测验方法？", options: ["自陈测验", "投射测验", "情景测验", "智力测验"], answer: 1, exp: "向被试呈现模棱两可的刺激材料让其自由解释以投射内心冲突和欲望，属于投射测验。" },
+      { id: 105, chapter: 9, bank: "converted", type: "single", stem: "(笔记转化) 在认知加工信息时倾向于依据个人内部参照、有主见、喜欢自然科学的人格类型是( )。", options: ["场依存型人格", "场独立型人格", "内倾型人格", "C型人格"], answer: 1, exp: "场独立型人格倾向于依据内部参照、较少受外界刺激影响；场依存型则倾向于依据外在参照、善于人际交往。" },
+      { id: 106, chapter: 9, bank: "converted", type: "single", stem: "(材料题转化) 看足球赛时，小李只是平静地说“这球踢得不错，有水平”，平时安静稳重、自制力强、话少，他属于( )。", options: ["胆汁质", "多血质", "粘液质", "抑郁质"], answer: 2, exp: "安静稳重踏实、反应性低、自制力强、话少是粘液质的典型特征。" },
+      { id: 107, chapter: 9, bank: "converted", type: "judge", stem: "(简答转化) 性格最核心的成分是对人、对己、对事的稳定态度。", options: ["正确", "错误"], answer: 0, exp: "性格结构包含态度、意志、情绪、理智四方面特征，其中最核心的成分是态度特征（对人、对己、对事的稳定态度）。" },
+      { id: 108, chapter: 9, bank: "converted", type: "judge", stem: "(简答转化) 气质是先天的，因此性格无法对气质产生任何掩盖或改变的作用。", options: ["正确", "错误"], answer: 1, exp: "性格与气质密切联系，性格可以在一定程度上掩盖或改变气质，使其服从于生活实践的要求。" }
+    ];
+
+    // =========================================================================
+    // 2. 夸夸语录库与段位配置
+    // =========================================================================
+    const PRAISE_CORRECT = [
+      "太稳啦慧慧！前额叶皮层正在高效运转 ✨",
+      "精准提取长时记忆，这题拿捏得死死的！💯",
+      "这波正强化必须给你拉满，继续冲！🚀",
+      "你的自我效能感正在飙升，太厉害啦！🌟",
+      "精细复述的威力显现了，一击即中！🎯",
+      "稳准狠！这知识点已经焊死在你的认知图式里了 🧠",
+      "丝滑秒杀！晶体智力 +10086 ✨"
+    ];
+
+    const PRAISE_WRONG = [
+      "没关系！根据韦纳归因理论，这只是暂时不熟，排掉一个雷就是赚到，已帮你收入错题本 💪",
+      "别灰心呀慧慧，这叫“考前精准排雷”！现在错一次，考场就多拿一分 🌟",
+      "记忆储存是积极建构的过程，看过解析再巩固一次，下次一定稳稳拿下！📖",
+      "适度挫折能激发更深层的精细加工，错题本已经帮你记好啦，我们继续！✨"
+    ];
+
+    const PRAISE_STREAK = {
+      3: "🔥 3连击！你的注意力高度集中，节奏太棒啦！",
+      5: "🔥 5连击！已进入传说中的“有意后注意”心流状态！✨",
+      8: "🔥 8连击！心理学之父冯特看了都要给你鼓掌 👏",
+      10: "👑 10连击达成！慧慧你简直是行走的心理学教科书！"
+    };
+
+    const PRAISE_RANDOM_BUTTON = [
+      "慧慧已经非常努力啦！根据耶克斯-多德森定律，保持轻松愉悦的中等动机，效率最高哦 ✨",
+      "罗杰斯说要“无条件的积极关注”——不管今天刷了多少题，你都是超棒的自己 💛",
+      "大脑在休息时也在悄悄巩固长时记忆呢，累了就伸个懒腰、喝口水再战吧 ☕",
+      "2周时间完全够用！你每点开一道题，都在给自己的自我效能感充能 🔋",
+      "记住马斯洛的话：你正在向“自我实现”的满绩巅峰稳步前进呀 🚀",
+      "艾宾浩斯遗忘曲线并不可怕，因为有你在用科学的刷题节奏打败它！💪"
+    ];
+
+    const RANKS = [
+      { name: "心理学萌新", icon: "🌱", minXp: 0 },
+      { name: "意识探索者", icon: "🔭", minXp: 100 },
+      { name: "认知建构师", icon: "🧩", minXp: 260 },
+      { name: "动机大师", icon: "🔥", minXp: 500 },
+      { name: "满绩心理学家", icon: "👑", minXp: 850 }
+    ];
+
+    // =========================================================================
+    // 3. 状态管理与 localStorage 持久化
+    // =========================================================================
+    const STORAGE_KEY = "psych_review_game_v1";
+
+    function createInitialState() {
+      return {
+        startDate: new Date().toISOString().slice(0, 10),
+        soundEnabled: true,
+        xp: 0,
+        totalAttempts: 0,
+        totalCorrect: 0,
+        maxCombo: 0,
+        // records[qId] = { attempts: 0, correct: 0, wrongCount: 0, mastered: false }
+        records: {},
+        // wrongBook[qId] = errorCount
+        wrongBook: {}
+      };
+    }
+
+    let state = loadState();
+    let currentTab = "lobby";
+    let currentBank = "original"; // 'original' | 'converted'
+    let wrongFilter = { bank: "all", chapter: "all" };
+
+    // 当前答题会话状态
+    let session = {
+      active: false,
+      mode: "chapter", // 'chapter' | 'mixed' | 'wrong'
+      title: "",
+      questions: [],
+      index: 0,
+      answered: false,
+      combo: 0,
+      correctCount: 0,
+      xpGained: 0,
+      wrongIds: []
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createInitialState();
+        const parsed = JSON.parse(raw);
+        return { ...createInitialState(), ...parsed };
+      } catch (e) {
+        return createInitialState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn("无法保存到 localStorage", e);
+      }
+    }
+
+    // =========================================================================
+    // 4. Web Audio API 轻量合成音效（无需外部音频）
+    // =========================================================================
+    let audioCtx = null;
+
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    function playSound(type) {
+      if (!state.soundEnabled) return;
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+
+        if (type === "correct") {
+          // 清脆悦耳双音
+          [523.25, 659.25].forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+            gain.gain.setValueAtTime(0.001, now + idx * 0.08);
+            gain.gain.exponentialRampToValueAtTime(0.12, now + idx * 0.08 + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.22);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + idx * 0.08);
+            osc.stop(now + idx * 0.08 + 0.24);
+          });
+        } else if (type === "wrong") {
+          // 柔和低音提示
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(240, now);
+          osc.frequency.exponentialRampToValueAtTime(170, now + 0.18);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.exponentialRampToValueAtTime(0.11, now + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.24);
+        } else if (type === "fanfare") {
+          // 通关/连击小欢呼
+          [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(freq, now + idx * 0.07);
+            gain.gain.setValueAtTime(0.001, now + idx * 0.07);
+            gain.gain.exponentialRampToValueAtTime(0.12, now + idx * 0.07 + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.07 + 0.3);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + idx * 0.07);
+            osc.stop(now + idx * 0.07 + 0.32);
+          });
+        }
+      } catch (e) {}
+    }
+
+    function toggleSound() {
+      state.soundEnabled = !state.soundEnabled;
+      saveState();
+      updateSoundBtn();
+      if (state.soundEnabled) playSound("correct");
+    }
+
+    function updateSoundBtn() {
+      const btn = document.getElementById("sound-toggle-btn");
+      btn.textContent = state.soundEnabled ? "🔊" : "🔇";
+      btn.title = state.soundEnabled ? "音效已开启（点击关闭）" : "音效已关闭（点击开启）";
+    }
+
+    // =========================================================================
+    // 5. 自动识别设备（电脑 / 平板 / 手机）
+    // =========================================================================
+    function updateDeviceBadge() {
+      const w = window.innerWidth;
+      const badge = document.getElementById("device-badge");
+      if (w >= 1024) {
+        badge.textContent = "💻 电脑端";
+      } else if (w >= 640) {
+        badge.textContent = "📋 平板端";
+      } else {
+        badge.textContent = "📱 手机端";
+      }
+    }
+
+    // =========================================================================
+    // 6. Canvas 彩带粒子特效（连击与通关夸夸）
+    // =========================================================================
+    const confettiCanvas = document.getElementById("confetti-canvas");
+    const confettiCtx = confettiCanvas.getContext("2d");
+    let confettiParticles = [];
+    let confettiAnimating = false;
+
+    function resizeConfetti() {
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+    }
+
+    function launchConfetti(count = 65) {
+      resizeConfetti();
+      const colors = ["#6366F1", "#10B981", "#F59E0B", "#EC4899", "#8B5CF6", "#38BDF8"];
+      for (let i = 0; i < count; i++) {
+        confettiParticles.push({
+          x: window.innerWidth * (0.2 + Math.random() * 0.6),
+          y: window.innerHeight * 0.35 + (Math.random() - 0.5) * 60,
+          vx: (Math.random() - 0.5) * 11,
+          vy: -Math.random() * 10 - 3,
+          size: Math.random() * 6 + 4,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rot: Math.random() * Math.PI * 2,
+          vrot: (Math.random() - 0.5) * 0.25,
+          life: 1
+        });
+      }
+      if (!confettiAnimating) {
+        confettiAnimating = true;
+        requestAnimationFrame(animateConfetti);
+      }
+    }
+
+    function animateConfetti() {
+      confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      confettiParticles.forEach(p => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.26; // 重力
+        p.rot += p.vrot;
+        p.life -= 0.014;
+        confettiCtx.save();
+        confettiCtx.globalAlpha = Math.max(0, p.life);
+        confettiCtx.translate(p.x, p.y);
+        confettiCtx.rotate(p.rot);
+        confettiCtx.fillStyle = p.color;
+        confettiCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+        confettiCtx.restore();
+      });
+      confettiParticles = confettiParticles.filter(p => p.life > 0);
+      if (confettiParticles.length > 0) {
+        requestAnimationFrame(animateConfetti);
+      } else {
+        confettiAnimating = false;
+      }
+    }
+
+    // =========================================================================
+    // 7. 浮动 Toast 夸夸提示
+    // =========================================================================
+    function showToast(message, style = "amber") {
+      const container = document.getElementById("toast-container");
+      const toast = document.createElement("div");
+      const styleMap = {
+        amber: "bg-amberwarm-50 text-amberwarm-600 border-amberwarm-200",
+        mint: "bg-mint-50 text-mint-600 border-mint-200",
+        brand: "bg-brand-50 text-brand-600 border-brand-200",
+        coral: "bg-coral-50 text-coral-600 border-coral-200"
+      };
+      toast.className = `px-4 py-2.5 rounded-2xl border shadow-lg text-xs sm:text-sm font-bold text-center animate-pop ${styleMap[style] || styleMap.amber}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.transition = "opacity 0.3s, transform 0.3s";
+        toast.style.opacity = "0";
+        toast.style.transform = "translateY(-8px)";
+        setTimeout(() => toast.remove(), 300);
+      }, 2800);
+    }
+
+    function triggerRandomPraise() {
+      const msg = PRAISE_RANDOM_BUTTON[Math.floor(Math.random() * PRAISE_RANDOM_BUTTON.length)];
+      showToast(msg, "amber");
+      playSound("correct");
+      launchConfetti(28);
+    }
+
+    // =========================================================================
+    // 8. 辅助计算函数（段位、倒计时、正确率）
+    // =========================================================================
+    function getRankInfo(xp) {
+      let current = RANKS[0];
+      let next = null;
+      for (let i = 0; i < RANKS.length; i++) {
+        if (xp >= RANKS[i].minXp) {
+          current = RANKS[i];
+          next = RANKS[i + 1] || null;
+        }
+      }
+      return { current, next };
+    }
+
+    function getSprintDayInfo() {
+      const start = new Date(state.startDate + "T00:00:00");
+      const now = new Date();
+      const diffDays = Math.floor((now - start) / (1000 * 60 * 60 * 24)) + 1;
+      const day = Math.max(1, Math.min(14, diffDays));
+      const left = Math.max(0, 14 - day);
+      return { day, left };
+    }
+
+    function getWrongCount() {
+      return Object.keys(state.wrongBook).length;
+    }
+
+    function updateWrongBadges() {
+      const cnt = getWrongCount();
+      ["badge-wrong-desktop", "badge-wrong-mobile"].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (cnt > 0) {
+          el.textContent = cnt;
+          el.classList.remove("hidden");
+        } else {
+          el.classList.add("hidden");
+        }
+      });
+    }
+
+    // =========================================================================
+    // 9. 视图切换与导航高亮
+    // =========================================================================
+    function switchTab(tab) {
+      currentTab = tab;
+      session.active = false;
+      ["view-lobby", "view-quiz", "view-summary", "view-wrong", "view-stats"].forEach(id => {
+        document.getElementById(id).classList.add("hidden");
+      });
+
+      document.getElementById("view-" + tab).classList.remove("hidden");
+
+      // 更新桌面导航样式
+      ["lobby", "wrong", "stats"].forEach(t => {
+        const btn = document.getElementById("nav-desktop-" + t);
+        if (t === tab) {
+          btn.className = "nav-btn px-4 py-1.5 rounded-xl text-sm font-bold transition-all bg-white text-brand-600 shadow-xs flex items-center gap-1.5";
+        } else {
+          btn.className = "nav-btn px-4 py-1.5 rounded-xl text-sm font-semibold transition-all text-slate-600 hover:text-slate-900 flex items-center gap-1.5";
+        }
+        const mobBtn = document.getElementById("nav-mobile-" + t);
+        if (t === tab) {
+          mobBtn.classList.add("text-brand-600", "bg-brand-50");
+          mobBtn.classList.remove("text-slate-500");
+        } else {
+          mobBtn.classList.remove("text-brand-600", "bg-brand-50");
+          mobBtn.classList.add("text-slate-500");
+        }
+      });
+
+      if (tab === "lobby") renderLobby();
+      if (tab === "wrong") renderWrongBook();
+      if (tab === "stats") renderStats();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    // =========================================================================
+    // 10. 渲染刷题大厅
+    // =========================================================================
+    function selectBank(bank) {
+      currentBank = bank;
+      renderLobby();
+    }
+
+    function renderLobby() {
+      updateWrongBadges();
+
+      // 顶部概览
+      const { current: rank } = getRankInfo(state.xp);
+      const { day } = getSprintDayInfo();
+      document.getElementById("lobby-rank-badge").textContent = `${rank.icon} ${rank.name}`;
+      document.getElementById("lobby-countdown").textContent = `⏳ 2周冲刺 · 第 ${day} / 14 天`;
+
+      const coveredCount = Object.keys(state.records).length;
+      document.getElementById("lobby-stat-done").textContent = `${coveredCount}/${QUESTIONS.length}`;
+      const acc = state.totalAttempts > 0 ? Math.round((state.totalCorrect / state.totalAttempts) * 100) : 0;
+      document.getElementById("lobby-stat-acc").textContent = `${acc}%`;
+
+      // 板块切换按钮高亮
+      const origBtn = document.getElementById("bank-btn-original");
+      const convBtn = document.getElementById("bank-btn-converted");
+      if (currentBank === "original") {
+        origBtn.className = "text-left p-4 sm:p-5 rounded-3xl border-2 border-brand-500 bg-brand-50/40 shadow-sm transition-all duration-200 flex items-start gap-4";
+        convBtn.className = "text-left p-4 sm:p-5 rounded-3xl border-2 border-slate-200/80 bg-white hover:border-slate-300 transition-all duration-200 flex items-start gap-4";
+      } else {
+        convBtn.className = "text-left p-4 sm:p-5 rounded-3xl border-2 border-purple-500 bg-purple-50/40 shadow-sm transition-all duration-200 flex items-start gap-4";
+        origBtn.className = "text-left p-4 sm:p-5 rounded-3xl border-2 border-slate-200/80 bg-white hover:border-slate-300 transition-all duration-200 flex items-start gap-4";
+      }
+
+      // 各板块已刷数
+      const origQs = QUESTIONS.filter(q => q.bank === "original");
+      const convQs = QUESTIONS.filter(q => q.bank === "converted");
+      const origDone = origQs.filter(q => state.records[q.id]).length;
+      const convDone = convQs.filter(q => state.records[q.id]).length;
+      document.getElementById("bank-progress-original").textContent = `${origDone}/${origQs.length}`;
+      document.getElementById("bank-progress-converted").textContent = `${convDone}/${convQs.length}`;
+
+      const bankLabel = currentBank === "original" ? "📘 原题实战区" : "✨ 知识点转化区";
+      document.getElementById("mix-current-bank-label").textContent = bankLabel;
+      const tagEl = document.getElementById("chapter-list-bank-tag");
+      tagEl.textContent = bankLabel;
+      tagEl.className = currentBank === "original"
+        ? "text-xs font-semibold px-2.5 py-0.5 rounded-full bg-brand-50 text-brand-600"
+        : "text-xs font-semibold px-2.5 py-0.5 rounded-full bg-purple-50 text-purple-600";
+
+      // 渲染 9 章卡片
+      const grid = document.getElementById("chapter-grid");
+      grid.innerHTML = CHAPTERS.map(ch => {
+        const chQs = QUESTIONS.filter(q => q.bank === currentBank && q.chapter === ch.id);
+        let done = 0, attempts = 0, correct = 0;
+        chQs.forEach(q => {
+          const rec = state.records[q.id];
+          if (rec) {
+            done++;
+            attempts += rec.attempts;
+            correct += rec.correct;
+          }
+        });
+        const pct = Math.round((done / chQs.length) * 100);
+        const chAcc = attempts > 0 ? Math.round((correct / attempts) * 100) : null;
+        const accColor = chAcc === null ? "text-slate-400" : chAcc >= 80 ? "text-mint-600" : chAcc >= 60 ? "text-amberwarm-600" : "text-coral-600";
+        const barColor = currentBank === "original" ? "bg-brand-500" : "bg-purple-500";
+
+        return `
+          <div onclick="startChapterQuiz(${ch.id})" class="group bg-white rounded-3xl p-5 border border-slate-200/80 hover:border-brand-400 hover:shadow-md transition-all duration-200 cursor-pointer flex flex-col justify-between gap-4 active:scale-[0.98]">
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-2xl bg-slate-50 group-hover:bg-brand-50 text-2xl flex items-center justify-center transition-colors shrink-0">
+                  ${ch.icon}
+                </div>
+                <div>
+                  <h4 class="font-bold text-slate-800 group-hover:text-brand-600 transition-colors text-base">${ch.name}</h4>
+                  <p class="text-xs text-slate-400 mt-0.5 line-clamp-1">${ch.desc}</p>
+                </div>
+              </div>
+            </div>
+            <div class="space-y-2">
+              <div class="flex items-center justify-between text-xs font-semibold">
+                <span class="text-slate-500">已刷 <strong class="text-slate-800">${done}</strong> / ${chQs.length} 题</span>
+                <span class="${accColor}">${chAcc === null ? "未开刷" : "正确率 " + chAcc + "%"}</span>
+              </div>
+              <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                <div class="h-full ${barColor} rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // =========================================================================
+    // 11. 答题核心逻辑（分章 / 混合 / 错题消灭战）
+    // =========================================================================
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function startChapterQuiz(chapterId, specificBank = null) {
+      const bank = specificBank || currentBank;
+      const ch = CHAPTERS.find(c => c.id === chapterId);
+      const list = QUESTIONS.filter(q => q.bank === bank && q.chapter === chapterId);
+      beginQuizSession("chapter", `${ch.name} · ${bank === "original" ? "原题实战" : "知识点转化"}`, list);
+    }
+
+    function startMixedQuiz(count) {
+      const pool = shuffleArray(QUESTIONS.filter(q => q.bank === currentBank));
+      const list = count > 0 ? pool.slice(0, Math.min(count, pool.length)) : pool;
+      const label = count > 0 ? `全书混合 ${count} 题` : `全书混合全部 ${list.length} 题`;
+      beginQuizSession("mixed", `${label} · ${currentBank === "original" ? "原题" : "转化"}`, list);
+    }
+
+    function startWrongBattle() {
+      const filtered = getFilteredWrongQuestions();
+      if (filtered.length === 0) {
+        showToast("当前筛选下没有错题啦，太棒了！🎉", "mint");
+        return;
+      }
+      beginQuizSession("wrong", `🔥 错题消灭战 (${filtered.length}题)`, shuffleArray(filtered));
+    }
+
+    function beginQuizSession(mode, title, questionList) {
+      session = {
+        active: true,
+        mode,
+        title,
+        questions: questionList,
+        index: 0,
+        answered: false,
+        combo: 0,
+        correctCount: 0,
+        xpGained: 0,
+        wrongIds: []
+      };
+
+      ["view-lobby", "view-summary", "view-wrong", "view-stats"].forEach(id => {
+        document.getElementById(id).classList.add("hidden");
+      });
+      document.getElementById("view-quiz").classList.remove("hidden");
+      renderCurrentQuestion();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function renderCurrentQuestion() {
+      const q = session.questions[session.index];
+      const ch = CHAPTERS.find(c => c.id === q.chapter);
+      session.answered = false;
+
+      document.getElementById("quiz-mode-badge").textContent = session.title;
+      document.getElementById("quiz-index-now").textContent = session.index + 1;
+      document.getElementById("quiz-index-total").textContent = session.questions.length;
+
+      const pct = ((session.index) / session.questions.length) * 100;
+      document.getElementById("quiz-progress-bar").style.width = `${Math.max(4, pct)}%`;
+
+      // 连击显示
+      const comboBadge = document.getElementById("quiz-combo-badge");
+      if (session.combo >= 2) {
+        comboBadge.textContent = `🔥 ${session.combo} 连击`;
+        comboBadge.classList.remove("hidden");
+      } else {
+        comboBadge.classList.add("hidden");
+      }
+
+      // 题目标签
+      document.getElementById("q-type-tag").textContent = q.type === "single" ? "单选题" : "判断题";
+      document.getElementById("q-bank-tag").textContent = q.bank === "original" ? "📘 原题实战" : "✨ 知识点转化";
+      document.getElementById("q-chapter-tag").textContent = ch.name;
+      document.getElementById("q-stem").textContent = q.stem;
+
+      // 选项渲染
+      const letters = ["A", "B", "C", "D"];
+      const optWrap = document.getElementById("q-options");
+      optWrap.innerHTML = q.options.map((opt, idx) => {
+        const prefix = q.type === "single" ? letters[idx] : (idx === 0 ? "✓" : "✕");
+        return `
+          <button id="opt-btn-${idx}" onclick="submitAnswer(${idx})" class="w-full text-left p-4 rounded-2xl border-2 border-slate-200/90 bg-white hover:border-brand-400 hover:bg-brand-50/30 transition-all duration-150 flex items-center gap-3.5 active:scale-[0.99]">
+            <span class="w-8 h-8 rounded-xl bg-slate-100 text-slate-600 font-bold text-sm flex items-center justify-center shrink-0">
+              ${prefix}
+            </span>
+            <span class="text-sm sm:text-base font-medium text-slate-700 leading-snug">${opt}</span>
+          </button>
+        `;
+      }).join("");
+
+      document.getElementById("q-feedback").classList.add("hidden");
+      document.getElementById("quiz-next-wrap").classList.add("hidden");
+    }
+
+    function submitAnswer(selectedIdx) {
+      if (!session.active || session.answered) return;
+      session.answered = true;
+
+      const q = session.questions[session.index];
+      const isCorrect = selectedIdx === q.answer;
+
+      // 更新持久化记录
+      if (!state.records[q.id]) {
+        state.records[q.id] = { attempts: 0, correct: 0, wrongCount: 0, mastered: false };
+      }
+      state.records[q.id].attempts++;
+      state.totalAttempts++;
+
+      // 锁定所有选项并高亮正误
+      q.options.forEach((_, idx) => {
+        const btn = document.getElementById(`opt-btn-${idx}`);
+        btn.disabled = true;
+        btn.classList.remove("hover:border-brand-400", "hover:bg-brand-50/30");
+        if (idx === q.answer) {
+          btn.classList.remove("border-slate-200/90", "bg-white");
+          btn.classList.add("border-mint-500", "bg-mint-50/70");
+          btn.querySelector("span:first-child").className = "w-8 h-8 rounded-xl bg-mint-500 text-white font-bold text-sm flex items-center justify-center shrink-0";
+        } else if (idx === selectedIdx && !isCorrect) {
+          btn.classList.remove("border-slate-200/90", "bg-white");
+          btn.classList.add("border-coral-500", "bg-coral-50/70");
+          btn.querySelector("span:first-child").className = "w-8 h-8 rounded-xl bg-coral-500 text-white font-bold text-sm flex items-center justify-center shrink-0";
+        } else {
+          btn.classList.add("opacity-55");
+        }
+      });
+
+      const fbBox = document.getElementById("q-feedback");
+      const fbTitle = document.getElementById("q-feedback-title");
+      const fbTag = document.getElementById("q-feedback-tag");
+      const fbPraise = document.getElementById("q-feedback-praise");
+      const fbExp = document.getElementById("q-feedback-exp");
+
+      if (isCorrect) {
+        state.records[q.id].correct++;
+        state.records[q.id].mastered = true;
+        state.totalCorrect++;
+        session.correctCount++;
+        session.combo++;
+        if (session.combo > state.maxCombo) state.maxCombo = session.combo;
+
+        const gainXp = 10 + (session.combo >= 3 ? 5 : 0);
+        state.xp += gainXp;
+        session.xpGained += gainXp;
+
+        // 错题消灭战答对自动移出错题本
+        let eliminatedMsg = "";
+        if (session.mode === "wrong" && state.wrongBook[q.id]) {
+          delete state.wrongBook[q.id];
+          eliminatedMsg = " · 🎉 已从错题本成功消灭！";
+        }
+
+        fbBox.className = "rounded-2xl p-4 sm:p-5 border border-mint-200 bg-mint-50/60 space-y-2.5 animate-fade-up";
+        fbTitle.className = "font-extrabold text-base flex items-center gap-2 text-mint-600";
+        fbTitle.textContent = "✅ 回答正确！" + eliminatedMsg;
+        fbTag.className = "text-xs font-bold px-2.5 py-0.5 rounded-full bg-mint-100 text-mint-600";
+        fbTag.textContent = `+${gainXp} XP`;
+        fbPraise.className = "text-sm font-semibold text-mint-700";
+        const praiseText = PRAISE_CORRECT[Math.floor(Math.random() * PRAISE_CORRECT.length)];
+        fbPraise.textContent = praiseText;
+
+        // 触发连击夸夸与粒子特效
+        if (PRAISE_STREAK[session.combo]) {
+          showToast(PRAISE_STREAK[session.combo], "amber");
+          launchConfetti(60);
+          playSound("fanfare");
+        } else {
+          showToast(praiseText, "mint");
+          playSound("correct");
+        }
+      } else {
+        state.records[q.id].wrongCount++;
+        state.records[q.id].mastered = false;
+        session.combo = 0;
+        session.wrongIds.push(q.id);
+        state.wrongBook[q.id] = (state.wrongBook[q.id] || 0) + 1;
+
+        fbBox.className = "rounded-2xl p-4 sm:p-5 border border-coral-200 bg-coral-50/60 space-y-2.5 animate-fade-up";
+        fbTitle.className = "font-extrabold text-base flex items-center gap-2 text-coral-600";
+        const ansLabel = q.type === "single" ? ["A", "B", "C", "D"][q.answer] : q.options[q.answer];
+        fbTitle.textContent = `❌ 正确答案是：${ansLabel}`;
+        fbTag.className = "text-xs font-bold px-2.5 py-0.5 rounded-full bg-coral-100 text-coral-600";
+        fbTag.textContent = "已收入错题本";
+        fbPraise.className = "text-sm font-semibold text-coral-700";
+        fbPraise.textContent = PRAISE_WRONG[Math.floor(Math.random() * PRAISE_WRONG.length)];
+        playSound("wrong");
+      }
+
+      fbExp.textContent = q.exp;
+      fbBox.classList.remove("hidden");
+
+      // 更新连击徽章
+      const comboBadge = document.getElementById("quiz-combo-badge");
+      if (session.combo >= 2) {
+        comboBadge.textContent = `🔥 ${session.combo} 连击`;
+        comboBadge.classList.remove("hidden");
+      } else {
+        comboBadge.classList.add("hidden");
+      }
+
+      // 下一题按钮文字
+      const nextBtn = document.getElementById("quiz-next-btn");
+      nextBtn.textContent = session.index === session.questions.length - 1 ? "查看本轮战绩 🏆" : "下一题 →";
+      document.getElementById("quiz-next-wrap").classList.remove("hidden");
+
+      saveState();
+      updateWrongBadges();
+    }
+
+    function nextQuestion() {
+      if (!session.active) return;
+      if (session.index < session.questions.length - 1) {
+        session.index++;
+        renderCurrentQuestion();
+      } else {
+        finishQuizSession();
+      }
+    }
+
+    function finishQuizSession() {
+      session.active = false;
+      document.getElementById("view-quiz").classList.add("hidden");
+      document.getElementById("view-summary").classList.remove("hidden");
+
+      const total = session.questions.length;
+      const acc = Math.round((session.correctCount / total) * 100);
+
+      document.getElementById("summary-correct").textContent = `${session.correctCount}/${total}`;
+      document.getElementById("summary-acc").textContent = `${acc}%`;
+      document.getElementById("summary-xp").textContent = `+${session.xpGained} XP`;
+
+      let emoji = "🎉", title = "本轮通关完成！", praise = "";
+      if (acc === 100) {
+        emoji = "👑";
+        title = "满分封神！无懈可击！";
+        praise = "慧慧太强啦！100% 精准命中，这波知识表征稳如磐石，期末满绩指日可待！";
+        launchConfetti(90);
+        playSound("fanfare");
+      } else if (acc >= 80) {
+        emoji = "🏆";
+        title = "高分通关！状态极佳！";
+        praise = "正确率超过 80%！大部分核心概念都已经牢牢掌握，顺手把零星错题消灭掉就完美啦✨";
+        launchConfetti(55);
+        playSound("fanfare");
+      } else if (acc >= 60) {
+        emoji = "🌟";
+        title = "稳步推进！收获满满！";
+        praise = "基础框架已经搭起来啦！错题本已经帮你把薄弱点全部打包好了，再刷一遍立刻起飞💪";
+        playSound("correct");
+      } else {
+        emoji = "🌱";
+        title = "排雷大成功！";
+        praise = "太棒了，提前把不熟的考点全挖出来啦！结合解析过一遍错题，你的进步速度会非常惊人✨";
+        playSound("correct");
+      }
+
+      document.getElementById("summary-emoji").textContent = emoji;
+      document.getElementById("summary-title").textContent = title;
+      document.getElementById("summary-praise").textContent = praise;
+
+      const retryBtn = document.getElementById("summary-retry-wrong-btn");
+      if (session.wrongIds.length > 0) {
+        retryBtn.classList.remove("hidden");
+        retryBtn.textContent = `🔥 立刻重刷本轮错题 (${session.wrongIds.length}题)`;
+      } else {
+        retryBtn.classList.add("hidden");
+      }
+    }
+
+    function retrySessionWrong() {
+      const list = QUESTIONS.filter(q => session.wrongIds.includes(q.id));
+      if (list.length > 0) {
+        beginQuizSession("wrong", `🔥 重刷本轮错题 (${list.length}题)`, list);
+      }
+    }
+
+    function exitQuiz() {
+      switchTab(session.mode === "wrong" ? "wrong" : "lobby");
+    }
+
+    // =========================================================================
+    // 12. 错题本视图逻辑
+    // =========================================================================
+    function initWrongChapterDropdown() {
+      const sel = document.getElementById("wf-chapter-select");
+      sel.innerHTML = `<option value="all">全部章节</option>` +
+        CHAPTERS.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
+    }
+
+    function setWrongFilter(key, val) {
+      wrongFilter[key] = val;
+      renderWrongBook();
+    }
+
+    function getFilteredWrongQuestions() {
+      const ids = Object.keys(state.wrongBook).map(Number);
+      return QUESTIONS.filter(q => {
+        if (!ids.includes(q.id)) return false;
+        if (wrongFilter.bank !== "all" && q.bank !== wrongFilter.bank) return false;
+        if (wrongFilter.chapter !== "all" && q.chapter !== Number(wrongFilter.chapter)) return false;
+        return true;
+      });
+    }
+
+    function removeFromWrongBook(qId) {
+      delete state.wrongBook[qId];
+      saveState();
+      updateWrongBadges();
+      renderWrongBook();
+      showToast("已将该题移出错题本，又消灭一个拦路虎！✨", "mint");
+    }
+
+    function renderWrongBook() {
+      updateWrongBadges();
+      const totalWrong = getWrongCount();
+      document.getElementById("wrong-total-pill").textContent = `${totalWrong} 题待消灭`;
+
+      // 高亮板块筛选按钮
+      ["all", "original", "converted"].forEach(b => {
+        const btn = document.getElementById(`wf-bank-${b}`);
+        if (wrongFilter.bank === b) {
+          btn.className = "wf-bank-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-brand-500 text-white transition-all";
+        } else {
+          btn.className = "wf-bank-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all";
+        }
+      });
+
+      const list = getFilteredWrongQuestions();
+      const battleBtn = document.getElementById("start-wrong-battle-btn");
+      battleBtn.disabled = list.length === 0;
+      battleBtn.classList.toggle("opacity-50", list.length === 0);
+
+      const wrap = document.getElementById("wrong-list");
+      if (list.length === 0) {
+        wrap.innerHTML = `
+          <div class="bg-white rounded-3xl p-10 border border-slate-200/80 text-center space-y-3">
+            <div class="text-5xl">🎉</div>
+            <h3 class="text-lg font-bold text-slate-800">${totalWrong === 0 ? "错题本空空如也！" : "当前筛选条件下没有错题"}</h3>
+            <p class="text-sm text-slate-500">${totalWrong === 0 ? "太棒啦慧慧，继续去刷题大厅探索新章节吧~" : "试试切换其他板块或章节看看哦"}</p>
+          </div>
+        `;
+        return;
+      }
+
+      wrap.innerHTML = list.map(q => {
+        const ch = CHAPTERS.find(c => c.id === q.chapter);
+        const errCnt = state.wrongBook[q.id] || 1;
+        const ansText = q.type === "single"
+          ? `${["A", "B", "C", "D"][q.answer]}. ${q.options[q.answer]}`
+          : q.options[q.answer];
+
+        return `
+          <div class="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-xs space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-600">${q.type === "single" ? "单选题" : "判断题"}</span>
+                <span class="px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600">${q.bank === "original" ? "📘 原题实战" : "✨ 知识点转化"}</span>
+                <span class="px-2.5 py-0.5 rounded-lg text-xs font-medium text-slate-500 bg-slate-50 border border-slate-200/60">${ch.name}</span>
+                <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-coral-50 text-coral-600">错 ${errCnt} 次</span>
+              </div>
+              <button onclick="removeFromWrongBook(${q.id})" class="text-xs font-semibold text-slate-400 hover:text-mint-600 px-2.5 py-1 rounded-lg hover:bg-mint-50 transition-colors">
+                ✓ 标记已掌握
+              </button>
+            </div>
+            <p class="text-sm sm:text-base font-bold text-slate-800 leading-relaxed">${q.stem}</p>
+            <div class="text-xs sm:text-sm font-bold text-mint-600 bg-mint-50/70 px-3.5 py-2 rounded-xl border border-mint-100">
+              正确答案：${ansText}
+            </div>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed bg-slate-50 p-3.5 rounded-xl">
+              <strong class="text-slate-700">解析：</strong>${q.exp}
+            </p>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // =========================================================================
+    // 13. 学情分析面板渲染
+    // =========================================================================
+    function renderStats() {
+      const { current: rank, next: nextRank } = getRankInfo(state.xp);
+      document.getElementById("stats-rank-icon").textContent = rank.icon;
+      document.getElementById("stats-rank-name").textContent = rank.name;
+      document.getElementById("stats-rank-next").textContent = nextRank
+        ? `当前经验 ${state.xp} XP · 距离「${nextRank.name}」还差 ${nextRank.minXp - state.xp} XP`
+        : `当前经验 ${state.xp} XP · 已登顶最高心理学段位！👑`;
+
+      const { day, left } = getSprintDayInfo();
+      document.getElementById("stats-sprint-days").textContent = `第 ${day} 天 · 剩余 ${left} 天`;
+
+      const covered = Object.keys(state.records).length;
+      const coverPct = Math.round((covered / QUESTIONS.length) * 100);
+      document.getElementById("stats-cover-pct").textContent = `${coverPct}% (${covered}/${QUESTIONS.length})`;
+      document.getElementById("stats-cover-bar").style.width = `${coverPct}%`;
+
+      const mastered = Object.values(state.records).filter(r => r.mastered).length;
+      const acc = state.totalAttempts > 0 ? Math.round((state.totalCorrect / state.totalAttempts) * 100) : 0;
+
+      document.getElementById("st-attempts").textContent = state.totalAttempts;
+      document.getElementById("st-accuracy").textContent = `${acc}%`;
+      document.getElementById("st-mastered").textContent = mastered;
+      document.getElementById("st-wrong").textContent = getWrongCount();
+      document.getElementById("st-maxcombo").textContent = `${state.maxCombo} 🔥`;
+      document.getElementById("st-xp").textContent = `${state.xp} XP`;
+
+      // 两大板块对比
+      ["original", "converted"].forEach(bank => {
+        const qs = QUESTIONS.filter(q => q.bank === bank);
+        let done = 0, att = 0, cor = 0;
+        qs.forEach(q => {
+          const r = state.records[q.id];
+          if (r) { done++; att += r.attempts; cor += r.correct; }
+        });
+        const bAcc = att > 0 ? Math.round((cor / att) * 100) : 0;
+        const bPct = Math.round((done / qs.length) * 100);
+        const prefix = bank === "original" ? "orig" : "conv";
+        document.getElementById(`st-bank-${prefix}-acc`).textContent = `正确率 ${bAcc}%`;
+        document.getElementById(`st-bank-${prefix}-bar`).style.width = `${bPct}%`;
+        document.getElementById(`st-bank-${prefix}-desc`).textContent = `已刷 ${done} / ${qs.length} 题 (${bPct}%)`;
+      });
+
+      // 9大章节诊断
+      const chWrap = document.getElementById("stats-chapter-bars");
+      chWrap.innerHTML = CHAPTERS.map(ch => {
+        const chQs = QUESTIONS.filter(q => q.chapter === ch.id);
+        let done = 0, att = 0, cor = 0;
+        chQs.forEach(q => {
+          const r = state.records[q.id];
+          if (r) { done++; att += r.attempts; cor += r.correct; }
+        });
+        const chAcc = att > 0 ? Math.round((cor / att) * 100) : null;
+        const isWeak = chAcc === null || chAcc < 75;
+        const barW = chAcc === null ? 0 : chAcc;
+        const barColor = chAcc === null ? "bg-slate-300" : chAcc >= 80 ? "bg-mint-500" : chAcc >= 60 ? "bg-amberwarm-500" : "bg-coral-500";
+
+        return `
+          <div class="p-3.5 rounded-2xl bg-slate-50/80 border border-slate-100 flex flex-col sm:flex-row sm:items-center gap-3">
+            <div class="sm:w-48 shrink-0 flex items-center gap-2">
+              <span class="text-lg">${ch.icon}</span>
+              <span class="text-sm font-bold text-slate-700">${ch.name}</span>
+            </div>
+            <div class="flex-1 space-y-1">
+              <div class="flex justify-between text-xs font-semibold">
+                <span class="text-slate-500">已刷 ${done}/${chQs.length} 题</span>
+                <span class="${chAcc === null ? 'text-slate-400' : chAcc >= 80 ? 'text-mint-600' : 'text-coral-600'}">
+                  ${chAcc === null ? "尚未开刷" : "正确率 " + chAcc + "%"}
+                </span>
+              </div>
+              <div class="w-full h-2.5 bg-slate-200/70 rounded-full overflow-hidden">
+                <div class="h-full ${barColor} rounded-full transition-all duration-500" style="width: ${barW}%"></div>
+              </div>
+            </div>
+            <div class="shrink-0 flex items-center justify-end">
+              ${isWeak
+                ? `<button onclick="goFixWeakChapter(${ch.id})" class="px-3 py-1.5 rounded-xl bg-coral-50 hover:bg-coral-100 text-coral-600 text-xs font-bold border border-coral-200/70 transition-colors">⚡ 去补弱</button>`
+                : `<span class="px-3 py-1.5 rounded-xl bg-mint-50 text-mint-600 text-xs font-bold">✓ 掌握良好</span>`
+              }
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function goFixWeakChapter(chapterId) {
+      startChapterQuiz(chapterId, "original");
+    }
+
+    // =========================================================================
+    // 14. 自定义重置弹窗
+    // =========================================================================
+    function openResetModal() {
+      document.getElementById("reset-modal").classList.remove("hidden");
+    }
+
+    function closeResetModal() {
+      document.getElementById("reset-modal").classList.add("hidden");
+    }
+
+    function confirmResetData() {
+      state = createInitialState();
+      saveState();
+      closeResetModal();
+      updateSoundBtn();
+      switchTab("lobby");
+      showToast("学习数据已重置，全新的2周冲刺开始啦！🚀", "brand");
+    }
+
+    // =========================================================================
+    // 15. 电脑端键盘快捷键支持
+    // =========================================================================
+    document.addEventListener("keydown", (e) => {
+      if (!session.active) return;
+      const q = session.questions[session.index];
+      const key = e.key.toUpperCase();
+
+      if (!session.answered) {
+        let idx = -1;
+        if (q.type === "single") {
+          const map = { A: 0, B: 1, C: 2, D: 3, "1": 0, "2": 1, "3": 2, "4": 3 };
+          if (key in map) idx = map[key];
+        } else {
+          const map = { A: 0, B: 1, "1": 0, "2": 1 };
+          if (key in map) idx = map[key];
+        }
+        if (idx >= 0 && idx < q.options.length) {
+          e.preventDefault();
+          submitAnswer(idx);
+        }
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        nextQuestion();
+      }
+    });
+
+    // =========================================================================
+    // 16. 初始化启动
+    // =========================================================================
+    window.addEventListener("resize", () => {
+      updateDeviceBadge();
+      resizeConfetti();
+    });
+
+    window.onload = function () {
+      updateDeviceBadge();
+      resizeConfetti();
+      updateSoundBtn();
+      initWrongChapterDropdown();
+      switchTab("lobby");
+    };
+  </script>
+</body>
+</html>
